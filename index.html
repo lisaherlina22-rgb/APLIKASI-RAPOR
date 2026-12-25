@@ -448,7 +448,8 @@ const GAS_API_URL = "https://script.google.com/a/macros/admin.smp.belajar.id/s/A
 async function runGAS(fnName, ...args) {
   const res = await fetch(GAS_API_URL, {
     method: 'POST',
-    headers: { 'Content-Type': 'text/plain;charset=utf-8' }, // Mencegah error CORS preflight
+    redirect: 'follow',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
     body: JSON.stringify({ action: fnName, args: args })
   });
   const text = await res.text();
@@ -456,12 +457,38 @@ async function runGAS(fnName, ...args) {
   try {
     json = JSON.parse(text);
   } catch (e) {
-    throw new Error('Respons server bukan JSON. Periksa URL /exec dan pastikan akses Web App diset ke Anyone.');
+    throw new Error('Respons server bukan JSON (status ' + res.status + '). Periksa URL /exec dan pastikan akses Web App diset ke Anyone.');
   }
   if (!json.ok) {
     throw new Error(json.error || 'Terjadi kesalahan pada server.');
   }
   return json.data;
+}
+
+async function loadAllData(showToast = false) {
+  showLoader("Memuat data aplikasi...");
+  try {
+    DB = await runGAS('getAllData');
+    updateHeaderUI();
+    renderPage();
+    if (showToast) {
+      Swal.fire({ toast: true, position: 'top-end', icon: 'success', title: 'Data diperbarui', showConfirmButton: false, timer: 1500 });
+    }
+  } catch (e) {
+    const main = document.getElementById('mainContent');
+    if (main) {
+      main.innerHTML = `
+        <div class="bg-red-50 border border-red-200 text-red-800 p-5 rounded-2xl">
+          <h3 class="font-bold text-base mb-1">Gagal memuat data dari Google Sheets</h3>
+          <p id="errDetail" class="text-sm mb-3"></p>
+          <button onclick="loadAllData(true)" class="px-4 py-2 bg-red-600 text-white text-xs font-semibold rounded-xl">Coba Lagi</button>
+        </div>`;
+      document.getElementById('errDetail').textContent = e.message;
+    }
+    Swal.fire('Error', 'Gagal memuat data: ' + e.message, 'error');
+  } finally {
+    hideLoader();
+  }
 }
 
 async function loadAllData(showToast = false) {
