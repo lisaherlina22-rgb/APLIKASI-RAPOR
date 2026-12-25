@@ -1,0 +1,1918 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Aplikasi Rapor JAC - SMP Jalinan Adisiswa Cemerlang</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
+    body { font-family: 'Plus Jakarta Sans', sans-serif; background-color: #f1f5f9; }
+    .sidebar-link.active { background: linear-gradient(90deg, #1d4ed8, #2563eb); color: #ffffff; box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25); }
+    .sidebar-link:not(.active):hover { background-color: #1e293b; color: #f8fafc; }
+    .grade-red { color: #dc2626 !important; font-weight: 700; }
+    .custom-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+    .custom-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 99px; }
+    .loading-overlay { background: rgba(15, 23, 42, 0.55); backdrop-filter: blur(2px); }
+    .input-score { width: 62px; text-align: center; }
+  </style>
+</head>
+<body class="text-slate-800 antialiased">
+
+<!-- Loading Overlay -->
+<div id="loader" class="fixed inset-0 z-[100] hidden items-center justify-center loading-overlay">
+  <div class="bg-white px-6 py-5 rounded-2xl shadow-xl flex items-center gap-4">
+    <i class="fa-solid fa-circle-notch fa-spin text-2xl text-blue-600"></i>
+    <div>
+      <p class="font-semibold text-slate-800" id="loaderText">Memproses data...</p>
+      <p class="text-xs text-slate-500">Mohon tunggu sebentar</p>
+    </div>
+  </div>
+</div>
+
+<!-- Mobile Backdrop -->
+<div id="mobileBackdrop" onclick="toggleSidebar()" class="fixed inset-0 bg-slate-900/50 z-30 hidden lg:hidden"></div>
+
+<div class="flex min-h-screen">
+  <!-- LEFT SIDEBAR -->
+  <aside id="sidebar" class="fixed lg:sticky top-0 left-0 z-40 h-screen w-72 bg-slate-900 text-slate-300 flex flex-col transition-transform duration-300 -translate-x-full lg:translate-x-0 shrink-0 shadow-2xl">
+    <div class="p-4 border-b border-slate-800 flex items-center gap-3">
+      <img src="https://lh3.googleusercontent.com/d/115MGMtHZ99c6R1MJUeJ4kR7isiB8hS2f" alt="Logo JAC" class="w-11 h-11 rounded-xl bg-white p-1 object-contain shrink-0 shadow">
+      <div class="min-w-0">
+        <h1 class="text-xs font-bold text-white tracking-wide leading-tight truncate">RAPOR SEKOLAH JAC</h1>
+        <p class="text-[11px] text-blue-400 truncate">SMP Jalinan Adisiswa</p>
+      </div>
+      <button onclick="toggleSidebar()" class="lg:hidden ml-auto text-slate-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+    </div>
+
+    <nav class="flex-1 overflow-y-auto custom-scroll p-3 space-y-5 text-sm">
+      <!-- MENU UTAMA -->
+      <div>
+        <p class="px-3 mb-2 text-[11px] font-bold uppercase tracking-wider text-slate-500">Menu Utama</p>
+        <div class="space-y-1">
+          <button onclick="navigate('dashboard')" id="nav-dashboard" class="sidebar-link active w-full flex items-center gap-3 px-3 py-2.5 rounded-xl transition">
+            <i class="fa-solid fa-gauge-high w-5 text-center"></i><span>Dashboard Utama</span>
+          </button>
+          <button onclick="navigate('identitas')" id="nav-identitas" class="sidebar-link w-full flex items-center gap-3 px-3 py-2.5 rounded-xl transition">
+            <i class="fa-solid fa-school w-5 text-center"></i><span>Identitas Sekolah</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- DATA MASTER -->
+      <div>
+        <p class="px-3 mb-2 text-[11px] font-bold uppercase tracking-wider text-slate-500">Data Master</p>
+        <div class="space-y-1">
+          <button onclick="navigate('siswa')" id="nav-siswa" class="sidebar-link w-full flex items-center gap-3 px-3 py-2.5 rounded-xl transition">
+            <i class="fa-solid fa-user-graduate w-5 text-center"></i><span>Data Siswa & Impor</span>
+          </button>
+          <button onclick="navigate('guru')" id="nav-guru" class="sidebar-link w-full flex items-center gap-3 px-3 py-2.5 rounded-xl transition">
+            <i class="fa-solid fa-chalkboard-user w-5 text-center"></i><span>Data Guru</span>
+          </button>
+          <button onclick="navigate('rombel')" id="nav-rombel" class="sidebar-link w-full flex items-center gap-3 px-3 py-2.5 rounded-xl transition">
+            <i class="fa-solid fa-people-roof w-5 text-center"></i><span>Data Rombel</span>
+          </button>
+          <button onclick="navigate('mapel')" id="nav-mapel" class="sidebar-link w-full flex items-center gap-3 px-3 py-2.5 rounded-xl transition">
+            <i class="fa-solid fa-book-open w-5 text-center"></i><span>Data Mapel</span>
+          </button>
+          <button onclick="navigate('nilai')" id="nav-nilai" class="sidebar-link w-full flex items-center gap-3 px-3 py-2.5 rounded-xl transition">
+            <i class="fa-solid fa-chart-simple w-5 text-center"></i><span>Data Nilai</span>
+          </button>
+          <button onclick="navigate('comment')" id="nav-comment" class="sidebar-link w-full flex items-center gap-3 px-3 py-2.5 rounded-xl transition">
+            <i class="fa-solid fa-comments w-5 text-center"></i><span>Comment Report</span>
+          </button>
+          <button onclick="navigate('persondev')" id="nav-persondev" class="sidebar-link w-full flex items-center gap-3 px-3 py-2.5 rounded-xl transition">
+            <i class="fa-solid fa-star-half-stroke w-5 text-center"></i><span>Personal Development</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- CETAK -->
+      <div>
+        <p class="px-3 mb-2 text-[11px] font-bold uppercase tracking-wider text-slate-500">Cetak</p>
+        <div class="space-y-1">
+          <button onclick="navigate('cetak-mid')" id="nav-cetak-mid" class="sidebar-link w-full flex items-center gap-3 px-3 py-2.5 rounded-xl transition">
+            <i class="fa-solid fa-print w-5 text-center"></i><span>Mid Semester Raport</span>
+          </button>
+          <button onclick="navigate('cetak-jac')" id="nav-cetak-jac" class="sidebar-link w-full flex items-center gap-3 px-3 py-2.5 rounded-xl transition">
+            <i class="fa-solid fa-file-pdf w-5 text-center"></i><span>Rapor JAC</span>
+          </button>
+        </div>
+      </div>
+    </nav>
+
+    <div class="p-3 border-t border-slate-800 text-[11px] text-slate-500 text-center">
+      &copy; 2026 JAC School System
+    </div>
+  </aside>
+
+  <!-- MAIN CONTENT WRAPPER -->
+  <div class="flex-1 flex flex-col min-w-0">
+    <!-- TOP HEADER -->
+    <header class="sticky top-0 z-20 bg-white border-b border-slate-200 px-4 lg:px-6 py-3 shadow-sm">
+      <div class="flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <button onclick="toggleSidebar()" class="lg:hidden p-2 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200">
+            <i class="fa-solid fa-bars"></i>
+          </button>
+          <img src="https://lh3.googleusercontent.com/d/115MGMtHZ99c6R1MJUeJ4kR7isiB8hS2f" alt="Logo" class="w-11 h-11 rounded-lg object-contain border border-slate-200 p-0.5 bg-white shrink-0">
+          <div class="min-w-0">
+            <h2 id="hdrSchoolName" class="font-bold text-slate-800 text-sm sm:text-base lg:text-lg leading-tight truncate">SMP JALINAN ADISISWA CEMERLANG</h2>
+            <p id="hdrSchoolAddr" class="text-xs text-slate-500 truncate"><i class="fa-solid fa-location-dot text-blue-600 mr-1"></i>Jl. Puncak Permai Utara III No 9-11, Surabaya</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <span id="hdrPeriode" class="hidden sm:inline-flex items-center gap-1.5 bg-blue-50 text-blue-700 border border-blue-200 px-3 py-1 rounded-full text-xs font-semibold">
+            <i class="fa-regular fa-calendar"></i> 2026-2027 | Ganjil
+          </span>
+          <button onclick="loadAllData(true)" title="Refresh Data" class="p-2 rounded-lg border border-slate-200 hover:bg-slate-100 text-slate-600">
+            <i class="fa-solid fa-rotate"></i>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- DYNAMIC PAGE CONTENT -->
+    <main id="mainContent" class="flex-1 p-4 lg:p-6 space-y-6 max-w-full overflow-x-hidden"></main>
+  </div>
+</div>
+
+<!-- UNIVERSAL MODAL -->
+<div id="appModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 p-3 sm:p-6 overflow-y-auto">
+  <div id="appModalBox" class="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[92vh] flex flex-col overflow-hidden">
+    <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+      <h3 id="modalTitle" class="font-bold text-slate-800 text-base">Modal</h3>
+      <button onclick="closeModal()" class="text-slate-400 hover:text-slate-700 text-lg"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div id="modalBody" class="p-5 overflow-y-auto custom-scroll flex-1"></div>
+    <div id="modalFooter" class="px-5 py-3 border-t border-slate-200 bg-slate-50 flex justify-end gap-2"></div>
+  </div>
+</div>
+
+<!-- HIDDEN FILE INPUT FOR EXCEL IMPORT -->
+<input type="file" id="excelFileInput" accept=".xlsx,.xls,.csv" class="hidden">
+
+<script>
+// ==================== KONSTANTA & URL GAMBAR ====================
+const LOGO_URL = "https://lh3.googleusercontent.com/d/115MGMtHZ99c6R1MJUeJ4kR7isiB8hS2f";
+const LOGO_JAC_MID_HEADER = "https://lh3.googleusercontent.com/d/10FxfjQVXJqac1s8ZVjNkWrLpjuh9-YhO";
+const LOGO_JAC_RAPOR_HEADER = "https://lh3.googleusercontent.com/d/1Qk_WflDDiwYOI8vqfX-4F3qHgPHcFaj-";
+const WATERMARK_MID_URL = "https://lh3.googleusercontent.com/d/1i1rYuamCPx1V-dI7Pr2eeTfiAEOr9z7o";
+const WATERMARK_JAC_URL = "https://lh3.googleusercontent.com/d/1W-a5ifIs5eHLGYnNCpCS7Kkhtv7d1c46";
+
+const DEFAULT_WM_MID = { top: 63, bottom: 30, left: 14, right: 14, fit: 'contain' };
+const DEFAULT_WM_JAC = { top: 78, bottom: 30, left: 14, right: 14, fit: 'contain' };
+
+const TAHUN_LIST = ["2026-2027", "2027-2028", "2028-2029"];
+const KELAS_LIST = ["G7A", "G7B", "G7C", "G8A", "G8B", "G8C", "G9A", "G9B", "G9C"];
+const SEMESTER_LIST = ["Ganjil", "Genap"];
+
+// Daftar 17 Mapel untuk Sub Menu Data Mapel
+const MAPEL_MASTER_LIST = [
+  "English", "Mathematics", "Mandarin", "Bahasa Indonesia", "IPA Fisika", "IPA Biologi",
+  "Matematika", "IPS", "PKn", "Physics", "Physical Education", "Religion",
+  "Music Gitar", "Music Violin", "Art", "ICT", "Entrepreneurship"
+];
+
+const MAPEL_JAC = ["English", "Mathematics", "Physics", "ICT", "Art", "Physical Education", "Music", "Mandarin"];
+const MAPEL_MID = [
+  "English", "Mathematics", "Mandarin", "Bahasa Indonesia", "IPA Fisika", "IPA Biologi",
+  "Matematika", "IPS", "PKn", "Physics", "Physical Education", "Religion",
+  "Music", "Art", "ICT", "Entrepreneurship"
+];
+const PERSON_ASPEK = [
+  { key: "aspek1", label: "Is a self-disciplined, responsible learner" },
+  { key: "aspek2", label: "Is self-motivated and uses class time effectively" },
+  { key: "aspek3", label: "Is respectful, co-operative and considerate of others" },
+  { key: "aspek4", label: "Participates and contributes to class discussion" },
+  { key: "aspek5", label: "Meet homework /project requirements" },
+  { key: "aspek6", label: "Listen, follows instruction and seeks assistance when necessary" }
+];
+
+// Helper penyimpanan pengaturan watermark di localStorage
+function loadWmSetting(storageKey, defaults) {
+  try {
+    const raw = localStorage.getItem(storageKey);
+    if (raw) {
+      const p = JSON.parse(raw);
+      return {
+        top: isFinite(Number(p.top)) ? Number(p.top) : defaults.top,
+        bottom: isFinite(Number(p.bottom)) ? Number(p.bottom) : defaults.bottom,
+        left: isFinite(Number(p.left)) ? Number(p.left) : defaults.left,
+        right: isFinite(Number(p.right)) ? Number(p.right) : defaults.right,
+        fit: p.fit === 'fill' ? 'fill' : 'contain'
+      };
+    }
+  } catch (e) {}
+  return { ...defaults };
+}
+
+function saveWmSetting(type) {
+  try {
+    if (type === 'mid') localStorage.setItem('jac_wm_mid_v1', JSON.stringify(filters.wmMid));
+    if (type === 'jac') localStorage.setItem('jac_wm_jac_v1', JSON.stringify(filters.wmJac));
+  } catch (e) {}
+}
+
+let DB = {
+  identitas: {}, siswa: [], guru: [], rombel: [], mapel: [],
+  nilaiMid: [], nilaiJac: [], commentMid: [], commentJac: [], personDev: []
+};
+let currentPage = 'dashboard';
+let filters = {
+  siswaSearch: '', siswaKelas: 'ALL',
+  rombelTahun: '2026-2027', rombelKelas: 'ALL', rombelSem: 'Ganjil',
+  nilaiTahun: '2026-2027', nilaiKelas: 'G7A', nilaiSem: 'Ganjil', nilaiJenis: 'Mid Semester Report',
+  commentTahun: '2026-2027', commentKelas: 'G7A', commentSem: 'Ganjil', commentJenis: 'Mid Semester Report',
+  pdTahun: '2026-2027', pdKelas: 'G7A', pdSem: 'Ganjil',
+  cetakMidTahun: '2026-2027', cetakMidKelas: 'G7A', cetakMidSem: 'Ganjil', cetakMidDate: new Date().toISOString().split('T')[0], cetakMidTerm: '1 (July - September)',
+  cetakJacTahun: '2026-2027', cetakJacKelas: 'G7A', cetakJacSem: 'Ganjil', cetakJacDate: new Date().toISOString().split('T')[0],
+  wmMid: loadWmSetting('jac_wm_mid_v1', DEFAULT_WM_MID),
+  wmJac: loadWmSetting('jac_wm_jac_v1', DEFAULT_WM_JAC)
+};
+
+// ==================== WATERMARK CONTROLS (LIVE & REAL-TIME) ====================
+function getWmObj(type) {
+  return type === 'mid' ? filters.wmMid : filters.wmJac;
+}
+
+function updateWm(type, prop, value) {
+  const wm = getWmObj(type);
+  if (prop === 'fit') {
+    wm.fit = value === 'fill' ? 'fill' : 'contain';
+  } else {
+    if (value === '') return;
+    const num = Number(value);
+    if (!isNaN(num)) wm[prop] = num;
+  }
+  saveWmSetting(type);
+  applyWmLive(type);
+  document.querySelectorAll(`[data-wm-type="${type}"][data-wm-prop="${prop}"]`).forEach(el => {
+    if (document.activeElement !== el) el.value = wm[prop];
+  });
+}
+
+function resetWm(type) {
+  const def = type === 'mid' ? DEFAULT_WM_MID : DEFAULT_WM_JAC;
+  if (type === 'mid') filters.wmMid = { ...def };
+  else filters.wmJac = { ...def };
+  saveWmSetting(type);
+  applyWmLive(type);
+  const wm = getWmObj(type);
+  ['top', 'bottom', 'left', 'right', 'fit'].forEach(prop => {
+    document.querySelectorAll(`[data-wm-type="${type}"][data-wm-prop="${prop}"]`).forEach(el => {
+      el.value = wm[prop];
+    });
+  });
+}
+
+function applyWmLive(type) {
+  const wm = getWmObj(type);
+  const cls = type === 'mid' ? '.wm-mid-box' : '.wm-jac-box';
+  document.querySelectorAll(cls).forEach(box => {
+    box.style.top = wm.top + 'mm';
+    box.style.bottom = wm.bottom + 'mm';
+    box.style.left = wm.left + 'mm';
+    box.style.right = wm.right + 'mm';
+    const img = box.querySelector('img');
+    if (img) img.style.objectFit = wm.fit;
+  });
+  const wInfo = Math.max(0, 210 - wm.left - wm.right).toFixed(0);
+  const hInfo = Math.max(0, 296 - wm.top - wm.bottom).toFixed(0);
+  document.querySelectorAll(`[data-wm-size="${type}"]`).forEach(el => {
+    el.innerText = `Area Logo: ${wInfo} × ${hInfo} mm (A4: 210 × 296 mm)`;
+  });
+}
+
+function renderWmControlBar(type, compact = false) {
+  const wm = getWmObj(type);
+  const title = type === 'mid' ? 'Pengaturan Watermark Mid Semester (mm)' : 'Pengaturan Watermark Rapor JAC (mm)';
+  const wInfo = Math.max(0, 210 - wm.left - wm.right).toFixed(0);
+  const hInfo = Math.max(0, 296 - wm.top - wm.bottom).toFixed(0);
+  const bg = compact ? 'bg-indigo-50 border border-indigo-200 p-3 rounded-xl mb-3' : 'bg-white p-4 rounded-2xl border border-slate-200 shadow-sm';
+  return `
+    <div class="${bg}">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+        <div class="flex flex-wrap items-center gap-2">
+          <i class="fa-solid fa-sliders text-indigo-600"></i>
+          <span class="text-xs font-bold text-slate-700">${title}</span>
+          <span data-wm-size="${type}" class="text-[11px] bg-indigo-100 text-indigo-700 px-2 py-0.5 rounded-full font-medium">Area Logo: ${wInfo} × ${hInfo} mm (A4: 210 × 296 mm)</span>
+        </div>
+        <button type="button" onclick="resetWm('${type}')" class="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-semibold rounded-lg transition">
+          <i class="fa-solid fa-rotate-left mr-1"></i>Reset Default
+        </button>
+      </div>
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 text-xs">
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-500 mb-1">Batas Atas (mm)</label>
+          <input type="number" step="1" min="0" max="280" value="${wm.top}" data-wm-type="${type}" data-wm-prop="top"
+            oninput="updateWm('${type}','top',this.value)" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg bg-white text-sm">
+        </div>
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-500 mb-1">Batas Bawah (mm)</label>
+          <input type="number" step="1" min="0" max="280" value="${wm.bottom}" data-wm-type="${type}" data-wm-prop="bottom"
+            oninput="updateWm('${type}','bottom',this.value)" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg bg-white text-sm">
+        </div>
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-500 mb-1">Batas Kiri (mm)</label>
+          <input type="number" step="1" min="0" max="200" value="${wm.left}" data-wm-type="${type}" data-wm-prop="left"
+            oninput="updateWm('${type}','left',this.value)" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg bg-white text-sm">
+        </div>
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-500 mb-1">Batas Kanan (mm)</label>
+          <input type="number" step="1" min="0" max="200" value="${wm.right}" data-wm-type="${type}" data-wm-prop="right"
+            oninput="updateWm('${type}','right',this.value)" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg bg-white text-sm">
+        </div>
+        <div class="col-span-2 sm:col-span-1">
+          <label class="block text-[11px] font-semibold text-slate-500 mb-1">Mode Ukuran</label>
+          <select data-wm-type="${type}" data-wm-prop="fit" onchange="updateWm('${type}','fit',this.value)"
+            class="w-full px-2 py-1.5 border border-slate-300 rounded-lg bg-white text-xs h-[34px]">
+            <option value="contain" ${wm.fit === 'contain' ? 'selected' : ''}>Proporsional (contain)</option>
+            <option value="fill" ${wm.fit === 'fill' ? 'selected' : ''}>Penuh ke 4 Batas (fill)</option>
+          </select>
+        </div>
+      </div>
+      ${compact ? `<div id="wmImgStatus-${type}" class="mt-2 hidden text-[11px] px-2.5 py-1.5 rounded-lg bg-red-50 border border-red-200 text-red-700"></div>` : ''}
+    </div>
+  `;
+}
+
+function checkPreviewWatermarkImg(type) {
+  const cls = type === 'mid' ? '.wm-mid-box img' : '.wm-jac-box img';
+  const statusEl = document.getElementById('wmImgStatus-' + type);
+  if (!statusEl) return;
+  const img = document.querySelector('#modalBody ' + cls);
+  if (!img) return;
+  const showErr = () => {
+    statusEl.classList.remove('hidden');
+    statusEl.innerHTML = '<i class="fa-solid fa-triangle-exclamation mr-1"></i>Gambar watermark gagal dimuat di preview. Pastikan file di Google Drive disetel ke <b>"Anyone with the link" (Siapa saja yang memiliki link)</b> dan formatnya file gambar (PNG/JPG).';
+  };
+  const clearErr = () => {
+    statusEl.classList.add('hidden');
+    statusEl.innerHTML = '';
+  };
+  if (img.complete) {
+    if (img.naturalWidth === 0) showErr(); else clearErr();
+  } else {
+    img.addEventListener('error', showErr, { once: true });
+    img.addEventListener('load', clearErr, { once: true });
+  }
+}
+
+// ==================== HELPERS ====================
+function showLoader(text = "Memproses data...") {
+  document.getElementById('loaderText').innerText = text;
+  document.getElementById('loader').classList.remove('hidden');
+  document.getElementById('loader').classList.add('flex');
+}
+function hideLoader() {
+  document.getElementById('loader').classList.add('hidden');
+  document.getElementById('loader').classList.remove('flex');
+}
+function toggleSidebar() {
+  document.getElementById('sidebar').classList.toggle('-translate-x-full');
+  document.getElementById('mobileBackdrop').classList.toggle('hidden');
+}
+function openModal(title, bodyHtml, footerHtml = '', maxWidth = 'max-w-2xl') {
+  const box = document.getElementById('appModalBox');
+  box.className = `bg-white rounded-2xl shadow-2xl w-full ${maxWidth} max-h-[92vh] flex flex-col overflow-hidden`;
+  document.getElementById('modalTitle').innerHTML = title;
+  document.getElementById('modalBody').innerHTML = bodyHtml;
+  document.getElementById('modalFooter').innerHTML = footerHtml;
+  document.getElementById('appModal').classList.remove('hidden');
+  document.getElementById('appModal').classList.add('flex');
+}
+function closeModal() {
+  document.getElementById('appModal').classList.add('hidden');
+  document.getElementById('appModal').classList.remove('flex');
+}
+
+function getGrade(val) {
+  if (val === '' || val === null || val === undefined || isNaN(val)) return { grade: '', isRed: false };
+  const n = Number(val);
+  if (n >= 95) return { grade: 'A', isRed: false };
+  if (n >= 85) return { grade: 'B', isRed: false };
+  if (n >= 75) return { grade: 'C', isRed: false };
+  if (n >= 65) return { grade: 'D', isRed: true };
+  if (n >= 55) return { grade: 'E', isRed: true };
+  return { grade: 'F', isRed: true };
+}
+
+function formatDateEn(isoDate) {
+  if (!isoDate) return '';
+  const d = new Date(isoDate + 'T00:00:00');
+  return d.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+}
+
+function makeKey(tahun, sem, kelas, nis) {
+  return `${tahun}|${sem}|${kelas}|${nis}`;
+}
+
+function getWaliKelas(tahun, sem, kelas) {
+  const r = DB.rombel.find(x => x.tahunAjaran === tahun && x.semester === sem && x.kelas === kelas);
+  if (r && r.waliKelas) return r.waliKelas;
+  const g = DB.guru.find(x => x.waliKelas === kelas && x.status !== 'Nonaktif');
+  return g ? g.namaLengkap : '-';
+}
+
+// Pencocokan nama guru mapel (otomatis mendeteksi Music Gitar / Music Violin sesuai pilihan siswa)
+function getMapelTeacher(mapelName, kelas, studentMusic = 'Guitar') {
+  let targetNames = [mapelName.toLowerCase()];
+  if (mapelName.toLowerCase() === 'music') {
+    if (String(studentMusic).toLowerCase().includes('violin')) {
+      targetNames = ['music violin', 'music'];
+    } else {
+      targetNames = ['music gitar', 'music guitar', 'music'];
+    }
+  }
+  for (const tName of targetNames) {
+    const m = DB.mapel.find(x =>
+      x.mataPelajaran.toLowerCase() === tName &&
+      (x.kelas === kelas || x.kelas === 'Semua Kelas' || x.kelas.includes(kelas))
+    );
+    if (m) return m.namaGuru;
+  }
+  return '-';
+}
+
+function getGradeNumberFromKelas(kelas) {
+  const m = String(kelas || '').match(/\d+/);
+  return m ? m[0] : '7';
+}
+
+const GAS_API_URL = "https://script.google.com/macros/s/admin.smp.belajar.id/s/AKfycbwmFKP4GU2pkxfpLWOR3RM5sbfeGJXYNXVJx3iXvY0UmK4EX1pD393zjZ48NmkOMM_6Ag/exec
+";
+
+async function runGAS(fnName, ...args) {
+  const res = await fetch(GAS_API_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' }, // Mencegah error CORS preflight
+    body: JSON.stringify({ action: fnName, args: args })
+  });
+  const text = await res.text();
+  let json;
+  try {
+    json = JSON.parse(text);
+  } catch (e) {
+    throw new Error('Respons server bukan JSON. Periksa URL /exec dan pastikan akses Web App diset ke Anyone.');
+  }
+  if (!json.ok) {
+    throw new Error(json.error || 'Terjadi kesalahan pada server.');
+  }
+  return json.data;
+}
+
+async function loadAllData(showToast = false) {
+  showLoader("Memuat data aplikasi...");
+  try {
+    DB = await runGAS('getAllData');
+    updateHeaderUI();
+    renderPage();
+    if (showToast) Swal.fire({ toast: true, position: 'top-end', icon: 'success', title: 'Data diperbarui', showConfirmButton: false, timer: 1500 });
+  } catch (e) {
+    Swal.fire('Error', 'Gagal memuat data: ' + e.message, 'error');
+  } finally {
+    hideLoader();
+  }
+}
+
+function updateHeaderUI() {
+  const id = DB.identitas || {};
+  document.getElementById('hdrSchoolName').innerText = id.namaSekolah || 'SMP JALINAN ADISISWA CEMERLANG';
+  document.getElementById('hdrSchoolAddr').innerHTML = `<i class="fa-solid fa-location-dot text-blue-600 mr-1"></i>${id.alamatSekolah || 'Jl. Puncak Permai Utara III No 9-11, Surabaya'}`;
+  document.getElementById('hdrPeriode').innerHTML = `<i class="fa-regular fa-calendar"></i> ${id.tahunPelajaran || '2026-2027'} | ${id.semester || 'Ganjil'}`;
+}
+
+function navigate(page) {
+  currentPage = page;
+  document.querySelectorAll('.sidebar-link').forEach(el => el.classList.remove('active'));
+  const nav = document.getElementById('nav-' + page);
+  if (nav) nav.classList.add('active');
+  if (window.innerWidth < 1024) {
+    document.getElementById('sidebar').classList.add('-translate-x-full');
+    document.getElementById('mobileBackdrop').classList.add('hidden');
+  }
+  renderPage();
+}
+
+function renderPage() {
+  const map = {
+    'dashboard': renderDashboard,
+    'identitas': renderIdentitas,
+    'siswa': renderSiswa,
+    'guru': renderGuru,
+    'rombel': renderRombel,
+    'mapel': renderMapel,
+    'nilai': renderNilai,
+    'comment': renderComment,
+    'persondev': renderPersonDev,
+    'cetak-mid': renderCetakMid,
+    'cetak-jac': renderCetakJac
+  };
+  (map[currentPage] || renderDashboard)();
+}
+
+function optHtml(list, selected, includeAll = false) {
+  let html = includeAll ? `<option value="ALL" ${selected === 'ALL' ? 'selected' : ''}>Semua Kelas</option>` : '';
+  list.forEach(item => html += `<option value="${item}" ${selected === item ? 'selected' : ''}>${item}</option>`);
+  return html;
+}
+
+// ==================== 1. DASHBOARD UTAMA ====================
+function renderDashboard() {
+  const totalSiswa = DB.siswa.filter(s => s.status !== 'Nonaktif').length;
+  const totalGuru = DB.guru.filter(g => g.status !== 'Nonaktif').length;
+  const uniqueMapel = [...new Set(DB.mapel.map(m => m.mataPelajaran))].length || MAPEL_MASTER_LIST.length;
+  const tahun = DB.identitas.tahunPelajaran || '2026-2027';
+  const sem = DB.identitas.semester || 'Ganjil';
+
+  let progressRows = KELAS_LIST.map(kls => {
+    const siswaKls = DB.siswa.filter(s => s.kelas === kls && s.status !== 'Nonaktif');
+    const total = siswaKls.length;
+    const midDone = siswaKls.filter(s => DB.nilaiMid.some(n => n.key === makeKey(tahun, sem, kls, s.nis))).length;
+    const jacDone = siswaKls.filter(s => DB.nilaiJac.some(n => n.key === makeKey(tahun, sem, kls, s.nis))).length;
+    const pdDone = siswaKls.filter(s => DB.personDev.some(p => p.key === makeKey(tahun, sem, kls, s.nis))).length;
+    const pct = total > 0 ? Math.round(((midDone + jacDone + pdDone) / (total * 3)) * 100) : 0;
+
+    return `
+      <tr class="border-b border-slate-100 hover:bg-slate-50">
+        <td class="px-4 py-3 font-bold text-slate-700">${kls}</td>
+        <td class="px-4 py-3 text-slate-600">${getWaliKelas(tahun, sem, kls)}</td>
+        <td class="px-4 py-3 text-center"><span class="px-2.5 py-0.5 rounded-full bg-slate-100 font-semibold text-xs">${total}</span></td>
+        <td class="px-4 py-3 text-center text-xs">${midDone}/${total}</td>
+        <td class="px-4 py-3 text-center text-xs">${jacDone}/${total}</td>
+        <td class="px-4 py-3 text-center text-xs">${pdDone}/${total}</td>
+        <td class="px-4 py-3">
+          <div class="flex items-center gap-2">
+            <div class="w-full bg-slate-200 rounded-full h-2.5 overflow-hidden">
+              <div class="h-2.5 rounded-full ${pct === 100 ? 'bg-emerald-500' : 'bg-blue-600'}" style="width:${pct}%"></div>
+            </div>
+            <span class="text-xs font-bold w-10 text-right">${pct}%</span>
+          </div>
+        </td>
+      </tr>`;
+  }).join('');
+
+  document.getElementById('mainContent').innerHTML = `
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h2 class="text-xl font-bold text-slate-800">Dashboard Utama</h2>
+        <p class="text-sm text-slate-500">Ringkasan data akademik Tahun Pelajaran ${tahun} - Semester ${sem}</p>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+      <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex items-center gap-4">
+        <div class="w-14 h-14 rounded-2xl bg-blue-100 text-blue-600 flex items-center justify-center text-2xl"><i class="fa-solid fa-user-graduate"></i></div>
+        <div>
+          <p class="text-xs font-semibold text-slate-500 uppercase">Total Siswa Terdaftar</p>
+          <p class="text-3xl font-bold text-slate-800">${totalSiswa}</p>
+        </div>
+      </div>
+      <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex items-center gap-4">
+        <div class="w-14 h-14 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center text-2xl"><i class="fa-solid fa-chalkboard-user"></i></div>
+        <div>
+          <p class="text-xs font-semibold text-slate-500 uppercase">Total Guru Aktif</p>
+          <p class="text-3xl font-bold text-slate-800">${totalGuru}</p>
+        </div>
+      </div>
+      <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex items-center gap-4">
+        <div class="w-14 h-14 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center text-2xl"><i class="fa-solid fa-book-open"></i></div>
+        <div>
+          <p class="text-xs font-semibold text-slate-500 uppercase">Jumlah Mapel</p>
+          <p class="text-3xl font-bold text-slate-800">${uniqueMapel}</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+        <h3 class="font-bold text-slate-800"><i class="fa-solid fa-bars-progress text-blue-600 mr-2"></i>Progress Pengerjaan Tiap Kelas (${tahun} - ${sem})</h3>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm text-left">
+          <thead class="bg-slate-50 text-slate-600 text-xs uppercase border-b border-slate-200">
+            <tr>
+              <th class="px-4 py-3">Kelas</th>
+              <th class="px-4 py-3">Wali Kelas</th>
+              <th class="px-4 py-3 text-center">Siswa</th>
+              <th class="px-4 py-3 text-center">Nilai Mid</th>
+              <th class="px-4 py-3 text-center">Nilai JAC</th>
+              <th class="px-4 py-3 text-center">Person Dev</th>
+              <th class="px-4 py-3 w-48">Progress Total</th>
+            </tr>
+          </thead>
+          <tbody>${progressRows}</tbody>
+        </table>
+      </div>
+    </div>
+  `;
+}
+
+// ==================== 2. IDENTITAS SEKOLAH ====================
+function renderIdentitas() {
+  const id = DB.identitas || {};
+  document.getElementById('mainContent').innerHTML = `
+    <div class="max-w-3xl bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-200 bg-slate-50">
+        <h2 class="text-lg font-bold text-slate-800"><i class="fa-solid fa-school text-blue-600 mr-2"></i>Identitas Sekolah</h2>
+      </div>
+      <form onsubmit="submitIdentitas(event)" class="p-6 space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Sekolah</label>
+          <input type="text" id="id_namaSekolah" value="${id.namaSekolah || 'SMP JALINAN ADISISWA CEMERLANG'}" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 outline-none">
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Tahun Pelajaran</label>
+            <select id="id_tahunPelajaran" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 outline-none">${optHtml(TAHUN_LIST, id.tahunPelajaran || '2026-2027')}</select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Semester</label>
+            <select id="id_semester" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 outline-none">${optHtml(SEMESTER_LIST, id.semester || 'Ganjil')}</select>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Kepala Sekolah</label>
+            <input type="text" id="id_kepalaSekolah" value="${id.kepalaSekolah || ''}" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 outline-none">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">NIP Kepala Sekolah</label>
+            <input type="text" id="id_nipKepsek" value="${id.nipKepsek || ''}" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 outline-none">
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Alamat Sekolah</label>
+          <textarea id="id_alamatSekolah" rows="3" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 outline-none">${id.alamatSekolah || 'Jl. Puncak Permai Utara III No 9-11, Surabaya'}</textarea>
+        </div>
+        <div class="pt-2">
+          <button type="submit" class="px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-xl shadow flex items-center gap-2">
+            <i class="fa-solid fa-floppy-disk"></i> Simpan Identitas
+          </button>
+        </div>
+      </form>
+    </div>
+  `;
+}
+
+async function submitIdentitas(e) {
+  e.preventDefault();
+  const payload = {
+    namaSekolah: document.getElementById('id_namaSekolah').value,
+    tahunPelajaran: document.getElementById('id_tahunPelajaran').value,
+    semester: document.getElementById('id_semester').value,
+    kepalaSekolah: document.getElementById('id_kepalaSekolah').value,
+    nipKepsek: document.getElementById('id_nipKepsek').value,
+    alamatSekolah: document.getElementById('id_alamatSekolah').value
+  };
+  showLoader("Menyimpan identitas...");
+  try {
+    await runGAS('saveIdentitas', payload);
+    DB.identitas = payload;
+    updateHeaderUI();
+    Swal.fire('Berhasil', 'Identitas sekolah berhasil disimpan.', 'success');
+  } catch (err) {
+    Swal.fire('Gagal', err.message, 'error');
+  } finally { hideLoader(); }
+}
+
+// ==================== 3. DATA SISWA ====================
+function renderSiswa() {
+  const q = filters.siswaSearch.toLowerCase();
+  const list = DB.siswa.filter(s => {
+    const matchKelas = filters.siswaKelas === 'ALL' || s.kelas === filters.siswaKelas;
+    const matchQ = !q || (s.nis + ' ' + s.nisn + ' ' + s.namaLengkap).toLowerCase().includes(q);
+    return matchKelas && matchQ;
+  });
+
+  const rows = list.length ? list.map(s => `
+    <tr class="border-b border-slate-100 hover:bg-slate-50">
+      <td class="px-3 py-2.5 font-mono text-xs">${s.nis}</td>
+      <td class="px-3 py-2.5 font-mono text-xs">${s.nisn}</td>
+      <td class="px-3 py-2.5 font-semibold text-slate-800">${s.namaLengkap}</td>
+      <td class="px-3 py-2.5">${s.namaPanggilan}</td>
+      <td class="px-3 py-2.5 text-center">${s.jenisKelamin}</td>
+      <td class="px-3 py-2.5 text-center font-bold text-blue-700">${s.kelas}</td>
+      <td class="px-3 py-2.5 text-center">${s.rombel || s.kelas}</td>
+      <td class="px-3 py-2.5 text-center"><span class="px-2 py-0.5 rounded-md bg-purple-50 text-purple-700 text-xs font-medium">${s.music || 'Guitar'}</span></td>
+      <td class="px-3 py-2.5 text-center">
+        <span class="px-2 py-0.5 rounded-full text-xs font-semibold ${s.status === 'Nonaktif' ? 'bg-red-100 text-red-700' : 'bg-emerald-100 text-emerald-700'}">${s.status || 'Aktif'}</span>
+      </td>
+      <td class="px-3 py-2.5 text-center whitespace-nowrap">
+        <button onclick="openSiswaModal('${s.id}')" title="Edit Siswa" class="p-1.5 text-amber-600 hover:bg-amber-50 rounded-lg"><i class="fa-solid fa-pen-to-square"></i></button>
+        <button onclick="cetakProfilSiswa('${s.id}')" title="Cetak Profil Siswa" class="p-1.5 text-blue-600 hover:bg-blue-50 rounded-lg"><i class="fa-solid fa-id-card"></i></button>
+        <button onclick="hapusData('SISWA','${s.id}','${s.namaLengkap}')" title="Hapus Siswa" class="p-1.5 text-red-600 hover:bg-red-50 rounded-lg"><i class="fa-solid fa-trash"></i></button>
+      </td>
+    </tr>`).join('') : `<tr><td colspan="10" class="text-center py-8 text-slate-400">Belum ada data siswa.</td></tr>`;
+
+  document.getElementById('mainContent').innerHTML = `
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <h2 class="text-xl font-bold text-slate-800">Manajemen Data Siswa</h2>
+      <div class="flex flex-wrap gap-2">
+        <button onclick="downloadTemplateSiswa()" class="px-3.5 py-2 bg-slate-700 hover:bg-slate-800 text-white text-xs font-semibold rounded-xl flex items-center gap-1.5"><i class="fa-solid fa-download"></i> Template Siswa</button>
+        <button onclick="triggerImport('SISWA')" class="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-xl flex items-center gap-1.5"><i class="fa-solid fa-file-excel"></i> Impor Excel</button>
+        <button onclick="openSiswaModal()" class="px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-xl flex items-center gap-1.5"><i class="fa-solid fa-plus"></i> Tambah Siswa</button>
+      </div>
+    </div>
+
+    <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-wrap gap-3 items-center">
+      <div class="relative flex-1 min-w-[220px]">
+        <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-3 text-slate-400 text-sm"></i>
+        <input type="text" value="${filters.siswaSearch}" oninput="filters.siswaSearch=this.value; renderSiswa()" placeholder="Cari NIS, NISN, atau Nama Siswa..." class="w-full pl-10 pr-4 py-2 text-sm rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 outline-none">
+      </div>
+      <select onchange="filters.siswaKelas=this.value; renderSiswa()" class="px-3.5 py-2 text-sm rounded-xl border border-slate-300 bg-white outline-none">
+        ${optHtml(KELAS_LIST, filters.siswaKelas, true)}
+      </select>
+    </div>
+
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm text-left">
+          <thead class="bg-slate-50 text-slate-600 text-xs uppercase border-b border-slate-200">
+            <tr>
+              <th class="px-3 py-3">NIS</th><th class="px-3 py-3">NISN</th><th class="px-3 py-3">Nama Lengkap</th>
+              <th class="px-3 py-3">Panggilan</th><th class="px-3 py-3 text-center">JK</th><th class="px-3 py-3 text-center">Kelas</th>
+              <th class="px-3 py-3 text-center">Rombel</th><th class="px-3 py-3 text-center">Music</th><th class="px-3 py-3 text-center">Status</th><th class="px-3 py-3 text-center">Aksi</th>
+            </tr>
+          </thead>
+          <tbody>${rows}</tbody>
+        </table>
+      </div>
+    </div>
+  `;
+}
+
+function openSiswaModal(id = '') {
+  const s = DB.siswa.find(x => x.id === id) || { nis:'', nisn:'', namaLengkap:'', namaPanggilan:'', jenisKelamin:'L', kelas:'G7A', rombel:'G7A', music:'Guitar', status:'Aktif' };
+  const body = `
+    <form id="frmSiswa" class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+      <input type="hidden" id="s_id" value="${id}">
+      <div><label class="text-xs font-semibold text-slate-600">NIS</label><input id="s_nis" value="${s.nis}" required class="w-full mt-1 px-3 py-2 border rounded-xl"></div>
+      <div><label class="text-xs font-semibold text-slate-600">NISN</label><input id="s_nisn" value="${s.nisn}" class="w-full mt-1 px-3 py-2 border rounded-xl"></div>
+      <div class="sm:col-span-2"><label class="text-xs font-semibold text-slate-600">Nama Lengkap</label><input id="s_nama" value="${s.namaLengkap}" required class="w-full mt-1 px-3 py-2 border rounded-xl"></div>
+      <div><label class="text-xs font-semibold text-slate-600">Nama Panggilan</label><input id="s_panggil" value="${s.namaPanggilan}" class="w-full mt-1 px-3 py-2 border rounded-xl"></div>
+      <div><label class="text-xs font-semibold text-slate-600">Jenis Kelamin</label>
+        <select id="s_jk" class="w-full mt-1 px-3 py-2 border rounded-xl"><option value="L" ${s.jenisKelamin==='L'?'selected':''}>Laki-laki (L)</option><option value="P" ${s.jenisKelamin==='P'?'selected':''}>Perempuan (P)</option></select>
+      </div>
+      <div><label class="text-xs font-semibold text-slate-600">Kelas</label><select id="s_kelas" class="w-full mt-1 px-3 py-2 border rounded-xl">${optHtml(KELAS_LIST, s.kelas)}</select></div>
+      <div><label class="text-xs font-semibold text-slate-600">Rombel</label><input id="s_rombel" value="${s.rombel || s.kelas}" class="w-full mt-1 px-3 py-2 border rounded-xl"></div>
+      <div><label class="text-xs font-semibold text-slate-600">Music</label>
+        <select id="s_music" class="w-full mt-1 px-3 py-2 border rounded-xl"><option value="Guitar" ${s.music==='Guitar'?'selected':''}>Guitar</option><option value="Violin" ${s.music==='Violin'?'selected':''}>Violin</option></select>
+      </div>
+      <div><label class="text-xs font-semibold text-slate-600">Status</label>
+        <select id="s_status" class="w-full mt-1 px-3 py-2 border rounded-xl"><option value="Aktif" ${s.status!=='Nonaktif'?'selected':''}>Aktif</option><option value="Nonaktif" ${s.status==='Nonaktif'?'selected':''}>Nonaktif</option></select>
+      </div>
+    </form>`;
+  const footer = `<button onclick="closeModal()" class="px-4 py-2 rounded-xl border text-sm">Batal</button><button onclick="saveSiswa()" class="px-4 py-2 rounded-xl bg-blue-600 text-white text-sm font-semibold">Simpan</button>`;
+  openModal(id ? 'Edit Data Siswa' : 'Tambah Siswa Baru', body, footer);
+}
+
+async function saveSiswa() {
+  const rec = {
+    id: document.getElementById('s_id').value,
+    nis: document.getElementById('s_nis').value.trim(),
+    nisn: document.getElementById('s_nisn').value.trim(),
+    namaLengkap: document.getElementById('s_nama').value.trim(),
+    namaPanggilan: document.getElementById('s_panggil').value.trim(),
+    jenisKelamin: document.getElementById('s_jk').value,
+    kelas: document.getElementById('s_kelas').value,
+    rombel: document.getElementById('s_rombel').value.trim() || document.getElementById('s_kelas').value,
+    music: document.getElementById('s_music').value,
+    status: document.getElementById('s_status').value
+  };
+  if (!rec.nis || !rec.namaLengkap) return Swal.fire('Perhatian', 'NIS dan Nama Lengkap wajib diisi.', 'warning');
+  showLoader("Menyimpan siswa...");
+  try {
+    await runGAS('upsertRecord', 'SISWA', rec);
+    closeModal();
+    await loadAllData(true);
+  } catch (e) { Swal.fire('Error', e.message, 'error'); hideLoader(); }
+}
+
+function cetakProfilSiswa(id) {
+  const s = DB.siswa.find(x => x.id === id);
+  if (!s) return;
+  const html = `
+    <div style="font-family:Calibri,sans-serif; padding:20px; border:2px solid #1e3a8a; border-radius:10px;">
+      <div style="display:flex; align-items:center; gap:15px; border-bottom:2px solid #1e3a8a; padding-bottom:10px; margin-bottom:15px;">
+        <img src="${LOGO_URL}" style="width:65px; height:65px; object-fit:contain;">
+        <div><h2 style="margin:0; font-size:18px;">${DB.identitas.namaSekolah}</h2><p style="margin:2px 0; font-size:12px;">${DB.identitas.alamatSekolah}</p></div>
+      </div>
+      <h3 style="text-align:center; margin:10px 0 15px; text-transform:uppercase;">Biodata Profil Siswa</h3>
+      <table style="width:100%; border-collapse:collapse; font-size:14px;">
+        <tr><td style="padding:6px; width:35%;">NIS / NISN</td><td style="padding:6px;">: ${s.nis} / ${s.nisn}</td></tr>
+        <tr><td style="padding:6px;">Nama Lengkap</td><td style="padding:6px; font-weight:bold;">: ${s.namaLengkap}</td></tr>
+        <tr><td style="padding:6px;">Nama Panggilan</td><td style="padding:6px;">: ${s.namaPanggilan}</td></tr>
+        <tr><td style="padding:6px;">Jenis Kelamin</td><td style="padding:6px;">: ${s.jenisKelamin === 'L' ? 'Laki-laki' : 'Perempuan'}</td></tr>
+        <tr><td style="padding:6px;">Kelas / Rombel</td><td style="padding:6px;">: ${s.kelas} / ${s.rombel}</td></tr>
+        <tr><td style="padding:6px;">Pilihan Music</td><td style="padding:6px;">: ${s.music}</td></tr>
+        <tr><td style="padding:6px;">Status</td><td style="padding:6px;">: ${s.status}</td></tr>
+      </table>
+    </div>`;
+  openModal('Profil Siswa', html, `<button onclick="downloadPdfFromHtml(\`${encodeURIComponent(html)}\`, 'Profil_Siswa_${s.namaLengkap}')" class="px-4 py-2 bg-red-600 text-white rounded-xl text-sm font-semibold"><i class="fa-solid fa-file-pdf mr-1"></i>Download PDF</button><button onclick="closeModal()" class="px-4 py-2 border rounded-xl text-sm">Tutup</button>`);
+}
+
+// ==================== 4. DATA GURU ====================
+function renderGuru() {
+  const rows = DB.guru.length ? DB.guru.map(g => `
+    <tr class="border-b border-slate-100 hover:bg-slate-50">
+      <td class="px-4 py-2.5 font-semibold text-slate-800">${g.namaLengkap}</td>
+      <td class="px-4 py-2.5 font-mono text-xs">${g.nip}</td>
+      <td class="px-4 py-2.5">${g.mapel}</td>
+      <td class="px-4 py-2.5 text-center">${g.waliKelas ? `<span class="px-2 py-0.5 rounded bg-blue-50 text-blue-700 font-bold text-xs">${g.waliKelas}</span>` : '-'}</td>
+      <td class="px-4 py-2.5 text-center"><span class="px-2 py-0.5 rounded-full text-xs font-semibold ${g.status === 'Nonaktif' ? 'bg-red-100 text-red-700' : 'bg-emerald-100 text-emerald-700'}">${g.status || 'Aktif'}</span></td>
+      <td class="px-4 py-2.5 text-center whitespace-nowrap">
+        <button onclick="openGuruModal('${g.id}')" title="Edit Guru" class="p-1.5 text-amber-600 hover:bg-amber-50 rounded-lg"><i class="fa-solid fa-pen-to-square"></i></button>
+        <button onclick="cetakProfilGuru('${g.id}')" title="Cetak Profil Guru" class="p-1.5 text-blue-600 hover:bg-blue-50 rounded-lg"><i class="fa-solid fa-id-badge"></i></button>
+        <button onclick="hapusData('GURU','${g.id}','${g.namaLengkap}')" title="Hapus Guru" class="p-1.5 text-red-600 hover:bg-red-50 rounded-lg"><i class="fa-solid fa-trash"></i></button>
+      </td>
+    </tr>`).join('') : `<tr><td colspan="6" class="text-center py-8 text-slate-400">Belum ada data guru.</td></tr>`;
+
+  document.getElementById('mainContent').innerHTML = `
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <h2 class="text-xl font-bold text-slate-800">Manajemen Data Guru</h2>
+      <div class="flex flex-wrap gap-2">
+        <button onclick="downloadTemplateGuru()" class="px-3.5 py-2 bg-slate-700 hover:bg-slate-800 text-white text-xs font-semibold rounded-xl flex items-center gap-1.5"><i class="fa-solid fa-download"></i> Template Guru</button>
+        <button onclick="triggerImport('GURU')" class="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-xl flex items-center gap-1.5"><i class="fa-solid fa-file-excel"></i> Impor Excel</button>
+        <button onclick="openGuruModal()" class="px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-xl flex items-center gap-1.5"><i class="fa-solid fa-plus"></i> Tambah Guru</button>
+      </div>
+    </div>
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm text-left">
+          <thead class="bg-slate-50 text-slate-600 text-xs uppercase border-b border-slate-200">
+            <tr><th class="px-4 py-3">Nama Lengkap</th><th class="px-4 py-3">NIP</th><th class="px-4 py-3">Mata Pelajaran Diampu</th><th class="px-4 py-3 text-center">Wali Kelas</th><th class="px-4 py-3 text-center">Status</th><th class="px-4 py-3 text-center">Aksi</th></tr>
+          </thead>
+          <tbody>${rows}</tbody>
+        </table>
+      </div>
+    </div>`;
+}
+
+function openGuruModal(id = '') {
+  const g = DB.guru.find(x => x.id === id) || { namaLengkap:'', nip:'', mapel:'', waliKelas:'', status:'Aktif' };
+  const body = `
+    <form class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+      <input type="hidden" id="g_id" value="${id}">
+      <div class="sm:col-span-2"><label class="text-xs font-semibold text-slate-600">Nama Lengkap (contoh: Mr Handa / Ms Octa)</label><input id="g_nama" value="${g.namaLengkap}" required class="w-full mt-1 px-3 py-2 border rounded-xl"></div>
+      <div><label class="text-xs font-semibold text-slate-600">NIP</label><input id="g_nip" value="${g.nip}" class="w-full mt-1 px-3 py-2 border rounded-xl"></div>
+      <div><label class="text-xs font-semibold text-slate-600">Mata Pelajaran Diampu</label><input id="g_mapel" value="${g.mapel}" placeholder="Contoh: English, Mathematics" class="w-full mt-1 px-3 py-2 border rounded-xl"></div>
+      <div><label class="text-xs font-semibold text-slate-600">Wali Kelas (Opsional)</label>
+        <select id="g_wali" class="w-full mt-1 px-3 py-2 border rounded-xl"><option value="">-- Bukan Wali Kelas --</option>${optHtml(KELAS_LIST, g.waliKelas)}</select>
+      </div>
+      <div><label class="text-xs font-semibold text-slate-600">Status</label>
+        <select id="g_status" class="w-full mt-1 px-3 py-2 border rounded-xl"><option value="Aktif" ${g.status!=='Nonaktif'?'selected':''}>Aktif</option><option value="Nonaktif" ${g.status==='Nonaktif'?'selected':''}>Nonaktif</option></select>
+      </div>
+    </form>`;
+  openModal(id ? 'Edit Data Guru' : 'Tambah Guru Baru', body, `<button onclick="closeModal()" class="px-4 py-2 rounded-xl border text-sm">Batal</button><button onclick="saveGuru()" class="px-4 py-2 rounded-xl bg-blue-600 text-white text-sm font-semibold">Simpan</button>`);
+}
+
+async function saveGuru() {
+  const rec = {
+    id: document.getElementById('g_id').value,
+    namaLengkap: document.getElementById('g_nama').value.trim(),
+    nip: document.getElementById('g_nip').value.trim(),
+    mapel: document.getElementById('g_mapel').value.trim(),
+    waliKelas: document.getElementById('g_wali').value,
+    status: document.getElementById('g_status').value
+  };
+  if (!rec.namaLengkap) return Swal.fire('Perhatian', 'Nama Guru wajib diisi.', 'warning');
+  showLoader("Menyimpan guru...");
+  try { await runGAS('upsertRecord', 'GURU', rec); closeModal(); await loadAllData(true); }
+  catch (e) { Swal.fire('Error', e.message, 'error'); hideLoader(); }
+}
+
+function cetakProfilGuru(id) {
+  const g = DB.guru.find(x => x.id === id);
+  if (!g) return;
+  const html = `
+    <div style="font-family:Calibri,sans-serif; padding:20px; border:2px solid #047857; border-radius:10px;">
+      <div style="display:flex; align-items:center; gap:15px; border-bottom:2px solid #047857; padding-bottom:10px; margin-bottom:15px;">
+        <img src="${LOGO_URL}" style="width:65px; height:65px; object-fit:contain;">
+        <div><h2 style="margin:0; font-size:18px;">${DB.identitas.namaSekolah}</h2><p style="margin:2px 0; font-size:12px;">${DB.identitas.alamatSekolah}</p></div>
+      </div>
+      <h3 style="text-align:center; margin:10px 0 15px; text-transform:uppercase;">Profil Pendidik / Guru</h3>
+      <table style="width:100%; border-collapse:collapse; font-size:14px;">
+        <tr><td style="padding:6px; width:35%;">Nama Lengkap</td><td style="padding:6px; font-weight:bold;">: ${g.namaLengkap}</td></tr>
+        <tr><td style="padding:6px;">NIP</td><td style="padding:6px;">: ${g.nip || '-'}</td></tr>
+        <tr><td style="padding:6px;">Mata Pelajaran</td><td style="padding:6px;">: ${g.mapel || '-'}</td></tr>
+        <tr><td style="padding:6px;">Wali Kelas</td><td style="padding:6px;">: ${g.waliKelas || '-'}</td></tr>
+        <tr><td style="padding:6px;">Status</td><td style="padding:6px;">: ${g.status}</td></tr>
+      </table>
+    </div>`;
+  openModal('Profil Guru', html, `<button onclick="downloadPdfFromHtml(\`${encodeURIComponent(html)}\`, 'Profil_Guru_${g.namaLengkap}')" class="px-4 py-2 bg-red-600 text-white rounded-xl text-sm font-semibold"><i class="fa-solid fa-file-pdf mr-1"></i>Download PDF</button><button onclick="closeModal()" class="px-4 py-2 border rounded-xl text-sm">Tutup</button>`);
+}
+
+// ==================== 5. DATA ROMBEL ====================
+function renderRombel() {
+  const list = DB.rombel.filter(r =>
+    r.tahunAjaran === filters.rombelTahun &&
+    r.semester === filters.rombelSem &&
+    (filters.rombelKelas === 'ALL' || r.kelas === filters.rombelKelas)
+  );
+  const rows = list.length ? list.map((r, i) => {
+    const jml = DB.siswa.filter(s => s.kelas === r.kelas && s.status !== 'Nonaktif').length;
+    return `
+      <tr class="border-b border-slate-100 hover:bg-slate-50">
+        <td class="px-4 py-2.5 text-center">${i + 1}</td>
+        <td class="px-4 py-2.5">${r.tahunAjaran}</td>
+        <td class="px-4 py-2.5">${r.semester}</td>
+        <td class="px-4 py-2.5 font-bold text-blue-700">${r.kelas}</td>
+        <td class="px-4 py-2.5">${r.waliKelas}</td>
+        <td class="px-4 py-2.5 text-center font-semibold">${jml} Siswa</td>
+        <td class="px-4 py-2.5 text-center whitespace-nowrap">
+          <button onclick="detailRombel('${r.id}')" title="Detail Rombel" class="p-1.5 text-sky-600 hover:bg-sky-50 rounded-lg"><i class="fa-solid fa-circle-info"></i></button>
+          <button onclick="anggotaRombel('${r.kelas}')" title="Anggota Rombel" class="p-1.5 text-emerald-600 hover:bg-emerald-50 rounded-lg"><i class="fa-solid fa-users"></i></button>
+          <button onclick="openRombelModal('${r.id}')" title="Edit Rombel" class="p-1.5 text-amber-600 hover:bg-amber-50 rounded-lg"><i class="fa-solid fa-pen-to-square"></i></button>
+          <button onclick="hapusData('ROMBEL','${r.id}','Rombel ${r.kelas}')" title="Hapus Rombel" class="p-1.5 text-red-600 hover:bg-red-50 rounded-lg"><i class="fa-solid fa-trash"></i></button>
+        </td>
+      </tr>`;
+  }).join('') : `<tr><td colspan="7" class="text-center py-8 text-slate-400">Belum ada data rombel pada filter ini. Klik "Tambah Rombel".</td></tr>`;
+
+  document.getElementById('mainContent').innerHTML = `
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <h2 class="text-xl font-bold text-slate-800">Data Rombongan Belajar (Rombel)</h2>
+      <div class="flex flex-wrap gap-2">
+        <button onclick="duplikatRombelSemesterSelanjutnya()" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-xl shadow flex items-center gap-1.5">
+          <i class="fa-solid fa-clone"></i> Duplikat Rombel ke Semester Selanjutnya
+        </button>
+        <button onclick="openRombelModal()" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-xl flex items-center gap-1.5">
+          <i class="fa-solid fa-plus"></i> Tambah Rombel
+        </button>
+      </div>
+    </div>
+    <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm grid grid-cols-1 sm:grid-cols-3 gap-3">
+      <div><label class="text-xs font-semibold text-slate-500">Tahun Ajaran</label><select onchange="filters.rombelTahun=this.value; renderRombel()" class="w-full mt-1 px-3 py-2 text-sm border rounded-xl">${optHtml(TAHUN_LIST, filters.rombelTahun)}</select></div>
+      <div><label class="text-xs font-semibold text-slate-500">Kelas</label><select onchange="filters.rombelKelas=this.value; renderRombel()" class="w-full mt-1 px-3 py-2 text-sm border rounded-xl">${optHtml(KELAS_LIST, filters.rombelKelas, true)}</select></div>
+      <div><label class="text-xs font-semibold text-slate-500">Semester</label><select onchange="filters.rombelSem=this.value; renderRombel()" class="w-full mt-1 px-3 py-2 text-sm border rounded-xl">${optHtml(SEMESTER_LIST, filters.rombelSem)}</select></div>
+    </div>
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm text-left">
+          <thead class="bg-slate-50 text-slate-600 text-xs uppercase border-b border-slate-200">
+            <tr><th class="px-4 py-3 text-center">No</th><th class="px-4 py-3">Tahun Ajaran</th><th class="px-4 py-3">Semester</th><th class="px-4 py-3">Kelas</th><th class="px-4 py-3">Wali Kelas</th><th class="px-4 py-3 text-center">Jumlah Siswa</th><th class="px-4 py-3 text-center">Aksi</th></tr>
+          </thead>
+          <tbody>${rows}</tbody>
+        </table>
+      </div>
+    </div>`;
+}
+
+async function duplikatRombelSemesterSelanjutnya() {
+  const srcTahun = filters.rombelTahun;
+  const srcSem = filters.rombelSem;
+
+  let targetTahun = srcTahun;
+  let targetSem = 'Genap';
+
+  if (srcSem === 'Genap') {
+    const idx = TAHUN_LIST.indexOf(srcTahun);
+    if (idx === -1 || idx >= TAHUN_LIST.length - 1) {
+      return Swal.fire('Batas Tahun Ajaran', `Tahun ajaran setelah ${srcTahun} belum tersedia dalam daftar (${TAHUN_LIST.join(', ')}).`, 'warning');
+    }
+    targetTahun = TAHUN_LIST[idx + 1];
+    targetSem = 'Ganjil';
+  }
+
+  const srcList = DB.rombel.filter(r =>
+    r.tahunAjaran === srcTahun &&
+    r.semester === srcSem &&
+    (filters.rombelKelas === 'ALL' || r.kelas === filters.rombelKelas)
+  );
+
+  if (!srcList.length) {
+    return Swal.fire('Data Kosong', `Tidak ada data rombel pada ${srcTahun} Semester ${srcSem} untuk diduplikasi.`, 'info');
+  }
+
+  const toCreate = srcList.filter(r =>
+    !DB.rombel.some(ex => ex.tahunAjaran === targetTahun && ex.semester === targetSem && ex.kelas === r.kelas)
+  ).map(r => ({
+    tahunAjaran: targetTahun,
+    semester: targetSem,
+    kelas: r.kelas,
+    waliKelas: r.waliKelas
+  }));
+
+  if (!toCreate.length) {
+    return Swal.fire('Sudah Ada', `Semua rombel tersebut sudah terdaftar di ${targetTahun} Semester ${targetSem}.`, 'info');
+  }
+
+  const confirm = await Swal.fire({
+    title: 'Duplikat Rombel?',
+    html: `Sebanyak <b>${toCreate.length} rombel</b> dari <b>${srcTahun} (${srcSem})</b> akan diduplikasi ke <b>${targetTahun} (${targetSem})</b>.`,
+    icon: 'question',
+    showCancelButton: true,
+    confirmButtonColor: '#4f46e5',
+    confirmButtonText: 'Ya, Duplikat Sekarang',
+    cancelButtonText: 'Batal'
+  });
+  if (!confirm.isConfirmed) return;
+
+  showLoader("Menduplikasi rombel...");
+  try {
+    await runGAS('batchImportRecords', 'ROMBEL', toCreate);
+    filters.rombelTahun = targetTahun;
+    filters.rombelSem = targetSem;
+    await loadAllData(false);
+    Swal.fire('Berhasil', `${toCreate.length} rombel berhasil diduplikasi ke ${targetTahun} Semester ${targetSem}.`, 'success');
+  } catch (e) {
+    Swal.fire('Error', e.message, 'error');
+    hideLoader();
+  }
+}
+
+function openRombelModal(id = '') {
+  const r = DB.rombel.find(x => x.id === id) || { tahunAjaran: filters.rombelTahun, semester: filters.rombelSem, kelas: 'G7A', waliKelas: '' };
+  const guruOpts = DB.guru.map(g => `<option value="${g.namaLengkap}" ${r.waliKelas===g.namaLengkap?'selected':''}>${g.namaLengkap}</option>`).join('');
+  const body = `
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+      <input type="hidden" id="r_id" value="${id}">
+      <div><label class="text-xs font-semibold">Tahun Ajaran</label><select id="r_tahun" class="w-full mt-1 px-3 py-2 border rounded-xl">${optHtml(TAHUN_LIST, r.tahunAjaran)}</select></div>
+      <div><label class="text-xs font-semibold">Semester</label><select id="r_sem" class="w-full mt-1 px-3 py-2 border rounded-xl">${optHtml(SEMESTER_LIST, r.semester)}</select></div>
+      <div><label class="text-xs font-semibold">Kelas</label><select id="r_kelas" class="w-full mt-1 px-3 py-2 border rounded-xl">${optHtml(KELAS_LIST, r.kelas)}</select></div>
+      <div><label class="text-xs font-semibold">Wali Kelas</label><select id="r_wali" class="w-full mt-1 px-3 py-2 border rounded-xl"><option value="">-- Pilih Guru --</option>${guruOpts}</select></div>
+    </div>`;
+  openModal(id ? 'Edit Rombel' : 'Tambah Rombel', body, `<button onclick="closeModal()" class="px-4 py-2 border rounded-xl text-sm">Batal</button><button onclick="saveRombel()" class="px-4 py-2 bg-blue-600 text-white rounded-xl text-sm font-semibold">Simpan</button>`);
+}
+
+async function saveRombel() {
+  const rec = {
+    id: document.getElementById('r_id').value,
+    tahunAjaran: document.getElementById('r_tahun').value,
+    semester: document.getElementById('r_sem').value,
+    kelas: document.getElementById('r_kelas').value,
+    waliKelas: document.getElementById('r_wali').value
+  };
+  showLoader("Menyimpan rombel...");
+  try { await runGAS('upsertRecord', 'ROMBEL', rec); closeModal(); await loadAllData(true); }
+  catch (e) { Swal.fire('Error', e.message, 'error'); hideLoader(); }
+}
+
+function detailRombel(id) {
+  const r = DB.rombel.find(x => x.id === id);
+  const jml = DB.siswa.filter(s => s.kelas === r.kelas && s.status !== 'Nonaktif').length;
+  openModal('Detail Rombel', `<div class="space-y-2 text-sm"><p><b>Tahun Ajaran:</b> ${r.tahunAjaran}</p><p><b>Semester:</b> ${r.semester}</p><p><b>Kelas:</b> ${r.kelas}</p><p><b>Wali Kelas:</b> ${r.waliKelas || '-'}</p><p><b>Total Siswa Aktif:</b> ${jml} Siswa</p></div>`, `<button onclick="closeModal()" class="px-4 py-2 border rounded-xl text-sm">Tutup</button>`);
+}
+
+function anggotaRombel(kelas) {
+  const siswa = DB.siswa.filter(s => s.kelas === kelas && s.status !== 'Nonaktif');
+  const html = siswa.length ? `<table class="w-full text-sm"><thead class="bg-slate-50 border-b"><tr><th class="p-2 text-left">No</th><th class="p-2 text-left">NIS</th><th class="p-2 text-left">Nama Siswa</th><th class="p-2 text-center">Music</th></tr></thead><tbody>` +
+    siswa.map((s, i) => `<tr class="border-b"><td class="p-2">${i+1}</td><td class="p-2 font-mono text-xs">${s.nis}</td><td class="p-2 font-medium">${s.namaLengkap}</td><td class="p-2 text-center">${s.music}</td></tr>`).join('') + `</tbody></table>` : `<p class="text-slate-400 text-sm">Belum ada siswa di kelas ${kelas}.</p>`;
+  openModal(`Anggota Rombel ${kelas}`, html, `<button onclick="closeModal()" class="px-4 py-2 border rounded-xl text-sm">Tutup</button>`);
+}
+
+// ==================== 6. DATA MAPEL ====================
+function renderMapel() {
+  const rows = DB.mapel.length ? DB.mapel.map((m, i) => `
+    <tr class="border-b border-slate-100 hover:bg-slate-50">
+      <td class="px-4 py-2.5 text-center">${i + 1}</td>
+      <td class="px-4 py-2.5 font-semibold text-slate-800">${m.namaGuru}</td>
+      <td class="px-4 py-2.5 font-mono text-xs">${m.nip}</td>
+      <td class="px-4 py-2.5">${m.mataPelajaran}</td>
+      <td class="px-4 py-2.5 text-center"><span class="px-2 py-0.5 rounded bg-blue-50 text-blue-700 font-bold text-xs">${m.kelas}</span></td>
+      <td class="px-4 py-2.5 text-center whitespace-nowrap">
+        <button onclick="openMapelModal('${m.id}')" title="Edit" class="p-1.5 text-amber-600 hover:bg-amber-50 rounded-lg"><i class="fa-solid fa-pen-to-square"></i></button>
+        <button onclick="hapusData('MAPEL','${m.id}','${m.mataPelajaran}')" title="Hapus" class="p-1.5 text-red-600 hover:bg-red-50 rounded-lg"><i class="fa-solid fa-trash"></i></button>
+      </td>
+    </tr>`).join('') : `<tr><td colspan="6" class="text-center py-8 text-slate-400">Belum ada data mata pelajaran.</td></tr>`;
+
+  document.getElementById('mainContent').innerHTML = `
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <h2 class="text-xl font-bold text-slate-800">Manajemen Mata Pelajaran</h2>
+      <button onclick="openMapelModal()" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-xl flex items-center gap-1.5"><i class="fa-solid fa-plus"></i> Tambah Mapel</button>
+    </div>
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm text-left">
+          <thead class="bg-slate-50 text-slate-600 text-xs uppercase border-b border-slate-200">
+            <tr><th class="px-4 py-3 text-center">No</th><th class="px-4 py-3">Nama Guru</th><th class="px-4 py-3">NIP</th><th class="px-4 py-3">Mata Pelajaran</th><th class="px-4 py-3 text-center">Kelas</th><th class="px-4 py-3 text-center">Aksi</th></tr>
+          </thead>
+          <tbody>${rows}</tbody>
+        </table>
+      </div>
+    </div>`;
+}
+
+function openMapelModal(id = '') {
+  const m = DB.mapel.find(x => x.id === id) || { namaGuru:'', nip:'', mataPelajaran:'English', kelas:'G7A' };
+  const guruOpts = DB.guru.map(g => `<option value="${g.namaLengkap}" data-nip="${g.nip}" ${m.namaGuru===g.namaLengkap?'selected':''}>${g.namaLengkap}</option>`).join('');
+  const body = `
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+      <input type="hidden" id="m_id" value="${id}">
+      <div><label class="text-xs font-semibold">Nama Guru</label>
+        <select id="m_guru" onchange="document.getElementById('m_nip').value=this.selectedOptions[0].dataset.nip||''" class="w-full mt-1 px-3 py-2 border rounded-xl"><option value="">-- Pilih Guru --</option>${guruOpts}</select>
+      </div>
+      <div><label class="text-xs font-semibold">NIP</label><input id="m_nip" value="${m.nip}" class="w-full mt-1 px-3 py-2 border rounded-xl bg-slate-50"></div>
+      <div><label class="text-xs font-semibold">Mata Pelajaran</label><select id="m_mapel" class="w-full mt-1 px-3 py-2 border rounded-xl">${optHtml(MAPEL_MASTER_LIST, m.mataPelajaran)}</select></div>
+      <div><label class="text-xs font-semibold">Kelas</label><select id="m_kelas" class="w-full mt-1 px-3 py-2 border rounded-xl"><option value="Semua Kelas" ${m.kelas==='Semua Kelas'?'selected':''}>Semua Kelas</option>${optHtml(KELAS_LIST, m.kelas)}</select></div>
+    </div>`;
+  openModal(id ? 'Edit Mapel' : 'Tambah Mapel', body, `<button onclick="closeModal()" class="px-4 py-2 border rounded-xl text-sm">Batal</button><button onclick="saveMapel()" class="px-4 py-2 bg-blue-600 text-white rounded-xl text-sm font-semibold">Simpan</button>`);
+}
+
+async function saveMapel() {
+  const rec = {
+    id: document.getElementById('m_id').value,
+    namaGuru: document.getElementById('m_guru').value,
+    nip: document.getElementById('m_nip').value,
+    mataPelajaran: document.getElementById('m_mapel').value,
+    kelas: document.getElementById('m_kelas').value
+  };
+  if (!rec.namaGuru) return Swal.fire('Perhatian', 'Pilih Nama Guru terlebih dahulu.', 'warning');
+  showLoader("Menyimpan mapel...");
+  try { await runGAS('upsertRecord', 'MAPEL', rec); closeModal(); await loadAllData(true); }
+  catch (e) { Swal.fire('Error', e.message, 'error'); hideLoader(); }
+}
+
+// ==================== 7. DATA NILAI ====================
+function renderNilai() {
+  const isJac = filters.nilaiJenis === 'Rapor JAC';
+  const mapels = isJac ? MAPEL_JAC : MAPEL_MID;
+  const srcList = isJac ? DB.nilaiJac : DB.nilaiMid;
+  const siswaList = DB.siswa.filter(s => s.kelas === filters.nilaiKelas && s.status !== 'Nonaktif');
+
+  const theadCols = mapels.map(m => `<th class="px-2 py-2.5 text-center whitespace-nowrap">${m}</th>`).join('');
+  const rows = siswaList.length ? siswaList.map((s, idx) => {
+    const key = makeKey(filters.nilaiTahun, filters.nilaiSem, filters.nilaiKelas, s.nis);
+    const existing = srcList.find(x => x.key === key) || {};
+    const cols = mapels.map(m => {
+      const val = existing[m] !== undefined ? existing[m] : '';
+      const gr = getGrade(val);
+      const labelMusic = m === 'Music' ? `<div class="text-[10px] text-purple-600 font-semibold">${s.music || 'Guitar'}</div>` : '';
+      return `<td class="px-1.5 py-2 text-center">${labelMusic}
+        <input type="number" min="0" max="100" data-nis="${s.nis}" data-mapel="${m}" value="${val}"
+          oninput="updateGradeColor(this)" class="nilai-input input-score px-1.5 py-1 border border-slate-300 rounded-lg text-sm ${gr.isRed ? 'grade-red border-red-400 bg-red-50' : ''}">
+      </td>`;
+    }).join('');
+    return `<tr class="border-b border-slate-100 hover:bg-slate-50"><td class="px-3 py-2 text-center">${idx+1}</td><td class="px-3 py-2 font-semibold whitespace-nowrap sticky left-0 bg-white">${s.namaLengkap}</td>${cols}</tr>`;
+  }).join('') : `<tr><td colspan="${mapels.length+2}" class="text-center py-8 text-slate-400">Tidak ada siswa aktif di kelas ${filters.nilaiKelas}.</td></tr>`;
+
+  document.getElementById('mainContent').innerHTML = `
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <h2 class="text-xl font-bold text-slate-800">Manajemen Data Nilai</h2>
+      <div class="flex flex-wrap gap-2">
+        <button onclick="downloadTemplateNilai()" class="px-3 py-2 bg-slate-700 hover:bg-slate-800 text-white text-xs font-semibold rounded-xl"><i class="fa-solid fa-download mr-1"></i>Template Nilai</button>
+        <button onclick="triggerImport('NILAI')" class="px-3 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-xl"><i class="fa-solid fa-file-import mr-1"></i>Impor Excel</button>
+        <button onclick="eksporNilaiExcel()" class="px-3 py-2 bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold rounded-xl"><i class="fa-solid fa-file-export mr-1"></i>Ekspor Nilai</button>
+        <button onclick="saveAllNilai()" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-xl shadow"><i class="fa-solid fa-floppy-disk mr-1"></i>Simpan Nilai</button>
+      </div>
+    </div>
+
+    <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+      <div><label class="text-xs font-semibold text-slate-500">Tahun Ajaran</label><select onchange="filters.nilaiTahun=this.value; renderNilai()" class="w-full mt-1 px-3 py-2 text-sm border rounded-xl">${optHtml(TAHUN_LIST, filters.nilaiTahun)}</select></div>
+      <div><label class="text-xs font-semibold text-slate-500">Kelas</label><select onchange="filters.nilaiKelas=this.value; renderNilai()" class="w-full mt-1 px-3 py-2 text-sm border rounded-xl">${optHtml(KELAS_LIST, filters.nilaiKelas)}</select></div>
+      <div><label class="text-xs font-semibold text-slate-500">Semester</label><select onchange="filters.nilaiSem=this.value; renderNilai()" class="w-full mt-1 px-3 py-2 text-sm border rounded-xl">${optHtml(SEMESTER_LIST, filters.nilaiSem)}</select></div>
+      <div><label class="text-xs font-semibold text-slate-500">Jenis Rapor</label>
+        <select onchange="filters.nilaiJenis=this.value; renderNilai()" class="w-full mt-1 px-3 py-2 text-sm border rounded-xl font-semibold text-blue-700">
+          <option value="Mid Semester Report" ${!isJac?'selected':''}>Mid Semester Report</option>
+          <option value="Rapor JAC" ${isJac?'selected':''}>Rapor JAC</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="bg-blue-50 border border-blue-200 text-blue-800 px-4 py-2.5 rounded-xl text-xs flex flex-wrap gap-3 items-center">
+      <b>Grading Key:</b> <span>A (100-95)</span> <span>B (94-85)</span> <span>C (84-75)</span>
+      <span class="text-red-600 font-bold">D (74-65)</span> <span class="text-red-600 font-bold">E (64-55)</span> <span class="text-red-600 font-bold">F (54-0)</span>
+    </div>
+
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+      <div class="overflow-x-auto custom-scroll">
+        <table class="w-full text-sm text-left">
+          <thead class="bg-slate-50 text-slate-600 text-xs uppercase border-b border-slate-200">
+            <tr><th class="px-3 py-3 text-center">No</th><th class="px-3 py-3 sticky left-0 bg-slate-50">Nama Siswa</th>${theadCols}</tr>
+          </thead>
+          <tbody>${rows}</tbody>
+        </table>
+      </div>
+    </div>`;
+}
+
+function updateGradeColor(el) {
+  let v = el.value;
+  if (v !== '' && Number(v) > 100) el.value = 100;
+  if (v !== '' && Number(v) < 0) el.value = 0;
+  const gr = getGrade(el.value);
+  el.classList.toggle('grade-red', gr.isRed);
+  el.classList.toggle('border-red-400', gr.isRed);
+  el.classList.toggle('bg-red-50', gr.isRed);
+}
+
+async function saveAllNilai() {
+  const isJac = filters.nilaiJenis === 'Rapor JAC';
+  const sheetKey = isJac ? 'NILAI_JAC' : 'NILAI_MID';
+  const grouped = {};
+  document.querySelectorAll('.nilai-input').forEach(inp => {
+    const nis = inp.dataset.nis;
+    if (!grouped[nis]) {
+      grouped[nis] = {
+        key: makeKey(filters.nilaiTahun, filters.nilaiSem, filters.nilaiKelas, nis),
+        tahunAjaran: filters.nilaiTahun, semester: filters.nilaiSem, kelas: filters.nilaiKelas, nis
+      };
+    }
+    grouped[nis][inp.dataset.mapel] = inp.value;
+  });
+  const records = Object.values(grouped);
+  if (!records.length) return;
+  showLoader("Menyimpan nilai...");
+  try {
+    await runGAS('batchUpsertByKey', sheetKey, records);
+    await loadAllData(true);
+  } catch (e) { Swal.fire('Error', e.message, 'error'); hideLoader(); }
+}
+
+// ==================== 8. COMMENT REPORT ====================
+function renderComment() {
+  const isJac = filters.commentJenis === 'Rapor JAC';
+  const siswaList = DB.siswa.filter(s => s.kelas === filters.commentKelas && s.status !== 'Nonaktif');
+  const srcList = isJac ? DB.commentJac : DB.commentMid;
+
+  let headHtml = isJac
+    ? MAPEL_JAC.map(m => `<th class="px-3 py-3 min-w-[230px]">${m} (Maks 250)</th>`).join('')
+    : `<th class="px-3 py-3">Teacher Comment (Maksimal 250 Karakter)</th>`;
+
+  const rows = siswaList.length ? siswaList.map((s, idx) => {
+    const key = makeKey(filters.commentTahun, filters.commentSem, filters.commentKelas, s.nis);
+    const ex = srcList.find(x => x.key === key) || {};
+    if (!isJac) {
+      const txt = ex.teacherComment || '';
+      return `<tr class="border-b border-slate-100">
+        <td class="px-3 py-2 text-center align-top">${idx+1}</td>
+        <td class="px-3 py-2 font-semibold align-top whitespace-nowrap">${s.namaLengkap}</td>
+        <td class="px-3 py-2">
+          <textarea maxlength="250" rows="2" data-nis="${s.nis}" data-field="teacherComment" oninput="this.nextElementSibling.innerText=this.value.length+'/250'" class="comment-input w-full p-2 border border-slate-300 rounded-xl text-sm">${txt}</textarea>
+          <div class="text-[11px] text-slate-400 text-right">${txt.length}/250</div>
+        </td>
+      </tr>`;
+    } else {
+      const cols = MAPEL_JAC.map(m => {
+        const txt = ex[m] || '';
+        return `<td class="px-2 py-2 align-top">
+          <textarea maxlength="250" rows="3" data-nis="${s.nis}" data-field="${m}" oninput="this.nextElementSibling.innerText=this.value.length+'/250'" class="comment-input w-full p-2 border border-slate-300 rounded-xl text-xs">${txt}</textarea>
+          <div class="text-[10px] text-slate-400 text-right">${txt.length}/250</div>
+        </td>`;
+      }).join('');
+      return `<tr class="border-b border-slate-100"><td class="px-3 py-2 text-center align-top">${idx+1}</td><td class="px-3 py-2 font-semibold align-top whitespace-nowrap sticky left-0 bg-white">${s.namaLengkap}</td>${cols}</tr>`;
+    }
+  }).join('') : `<tr><td colspan="10" class="text-center py-8 text-slate-400">Tidak ada siswa di kelas ${filters.commentKelas}.</td></tr>`;
+
+  document.getElementById('mainContent').innerHTML = `
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <h2 class="text-xl font-bold text-slate-800">Data Comment Report</h2>
+      <div class="flex flex-wrap gap-2">
+        <button onclick="downloadTemplateComment()" class="px-3 py-2 bg-slate-700 hover:bg-slate-800 text-white text-xs font-semibold rounded-xl"><i class="fa-solid fa-download mr-1"></i>Template Comment</button>
+        <button onclick="triggerImport('COMMENT')" class="px-3 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-xl"><i class="fa-solid fa-file-import mr-1"></i>Impor Excel</button>
+        <button onclick="eksporCommentExcel()" class="px-3 py-2 bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold rounded-xl"><i class="fa-solid fa-file-export mr-1"></i>Ekspor Excel</button>
+        <button onclick="saveAllComment()" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-xl shadow"><i class="fa-solid fa-floppy-disk mr-1"></i>Simpan Comment</button>
+      </div>
+    </div>
+
+    <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+      <div><label class="text-xs font-semibold text-slate-500">Tahun Ajaran</label><select onchange="filters.commentTahun=this.value; renderComment()" class="w-full mt-1 px-3 py-2 text-sm border rounded-xl">${optHtml(TAHUN_LIST, filters.commentTahun)}</select></div>
+      <div><label class="text-xs font-semibold text-slate-500">Kelas</label><select onchange="filters.commentKelas=this.value; renderComment()" class="w-full mt-1 px-3 py-2 text-sm border rounded-xl">${optHtml(KELAS_LIST, filters.commentKelas)}</select></div>
+      <div><label class="text-xs font-semibold text-slate-500">Semester</label><select onchange="filters.commentSem=this.value; renderComment()" class="w-full mt-1 px-3 py-2 text-sm border rounded-xl">${optHtml(SEMESTER_LIST, filters.commentSem)}</select></div>
+      <div><label class="text-xs font-semibold text-slate-500">Comment Report</label>
+        <select onchange="filters.commentJenis=this.value; renderComment()" class="w-full mt-1 px-3 py-2 text-sm border rounded-xl font-semibold text-blue-700">
+          <option value="Mid Semester Report" ${!isJac?'selected':''}>Mid Semester Report</option>
+          <option value="Rapor JAC" ${isJac?'selected':''}>Rapor JAC</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+      <div class="overflow-x-auto custom-scroll">
+        <table class="w-full text-sm text-left">
+          <thead class="bg-slate-50 text-slate-600 text-xs uppercase border-b border-slate-200">
+            <tr><th class="px-3 py-3 text-center">No</th><th class="px-3 py-3 sticky left-0 bg-slate-50">Nama Siswa</th>${headHtml}</tr>
+          </thead>
+          <tbody>${rows}</tbody>
+        </table>
+      </div>
+    </div>`;
+}
+
+async function saveAllComment() {
+  const isJac = filters.commentJenis === 'Rapor JAC';
+  const sheetKey = isJac ? 'COMMENT_JAC' : 'COMMENT_MID';
+  const grouped = {};
+  document.querySelectorAll('.comment-input').forEach(inp => {
+    const nis = inp.dataset.nis;
+    if (!grouped[nis]) {
+      grouped[nis] = {
+        key: makeKey(filters.commentTahun, filters.commentSem, filters.commentKelas, nis),
+        tahunAjaran: filters.commentTahun, semester: filters.commentSem, kelas: filters.commentKelas, nis
+      };
+    }
+    grouped[nis][inp.dataset.field] = inp.value.substring(0, 250);
+  });
+  const records = Object.values(grouped);
+  if (!records.length) return;
+  showLoader("Menyimpan comment...");
+  try { await runGAS('batchUpsertByKey', sheetKey, records); await loadAllData(true); }
+  catch (e) { Swal.fire('Error', e.message, 'error'); hideLoader(); }
+}
+
+// ==================== 9. PERSONAL DEVELOPMENT ====================
+function renderPersonDev() {
+  const siswaList = DB.siswa.filter(s => s.kelas === filters.pdKelas && s.status !== 'Nonaktif');
+  const headCols = PERSON_ASPEK.map(a => `<th class="px-2 py-3 text-center text-[11px] min-w-[140px]">${a.label}</th>`).join('');
+  const opts = ['NI', 'S', 'G', 'E'];
+
+  const rows = siswaList.length ? siswaList.map((s, idx) => {
+    const key = makeKey(filters.pdTahun, filters.pdSem, filters.pdKelas, s.nis);
+    const ex = DB.personDev.find(x => x.key === key) || {};
+    const cols = PERSON_ASPEK.map(a => {
+      const val = ex[a.key] || 'G';
+      return `<td class="px-2 py-2 text-center">
+        <div class="inline-flex rounded-lg border border-slate-200 overflow-hidden bg-slate-50">
+          ${opts.map(o => `
+            <label class="cursor-pointer px-2 py-1 text-xs font-semibold has-[:checked]:bg-blue-600 has-[:checked]:text-white transition">
+              <input type="radio" name="pd_${s.nis}_${a.key}" value="${o}" ${val===o?'checked':''} class="hidden pd-radio" data-nis="${s.nis}" data-aspek="${a.key}">${o}
+            </label>`).join('')}
+        </div>
+      </td>`;
+    }).join('');
+    return `<tr class="border-b border-slate-100"><td class="px-3 py-2 text-center">${idx+1}</td><td class="px-3 py-2 font-semibold whitespace-nowrap sticky left-0 bg-white">${s.namaLengkap}</td>${cols}</tr>`;
+  }).join('') : `<tr><td colspan="8" class="text-center py-8 text-slate-400">Tidak ada siswa di kelas ${filters.pdKelas}.</td></tr>`;
+
+  document.getElementById('mainContent').innerHTML = `
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <h2 class="text-xl font-bold text-slate-800">Manajemen Personal Development</h2>
+      <div class="flex flex-wrap gap-2">
+        <button onclick="downloadTemplatePD()" class="px-3 py-2 bg-slate-700 hover:bg-slate-800 text-white text-xs font-semibold rounded-xl"><i class="fa-solid fa-download mr-1"></i>Template Person Dev</button>
+        <button onclick="triggerImport('PERSON_DEV')" class="px-3 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-xl"><i class="fa-solid fa-file-import mr-1"></i>Impor Excel</button>
+        <button onclick="eksporPDExcel()" class="px-3 py-2 bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold rounded-xl"><i class="fa-solid fa-file-export mr-1"></i>Ekspor File</button>
+        <button onclick="saveAllPD()" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-xl shadow"><i class="fa-solid fa-floppy-disk mr-1"></i>Simpan</button>
+      </div>
+    </div>
+
+    <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm grid grid-cols-1 sm:grid-cols-3 gap-3">
+      <div><label class="text-xs font-semibold text-slate-500">Tahun Ajaran</label><select onchange="filters.pdTahun=this.value; renderPersonDev()" class="w-full mt-1 px-3 py-2 text-sm border rounded-xl">${optHtml(TAHUN_LIST, filters.pdTahun)}</select></div>
+      <div><label class="text-xs font-semibold text-slate-500">Kelas</label><select onchange="filters.pdKelas=this.value; renderPersonDev()" class="w-full mt-1 px-3 py-2 text-sm border rounded-xl">${optHtml(KELAS_LIST, filters.pdKelas)}</select></div>
+      <div><label class="text-xs font-semibold text-slate-500">Semester</label><select onchange="filters.pdSem=this.value; renderPersonDev()" class="w-full mt-1 px-3 py-2 text-sm border rounded-xl">${optHtml(SEMESTER_LIST, filters.pdSem)}</select></div>
+    </div>
+
+    <div class="bg-blue-50 border border-blue-200 text-blue-800 px-4 py-2 rounded-xl text-xs flex flex-wrap gap-4">
+      <span><b>NI</b> = Needs Improvement</span><span><b>S</b> = Satisfactory</span><span><b>G</b> = Good</span><span><b>E</b> = Excellent</span>
+    </div>
+
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+      <div class="overflow-x-auto custom-scroll">
+        <table class="w-full text-sm text-left">
+          <thead class="bg-slate-50 text-slate-600 uppercase border-b border-slate-200">
+            <tr><th class="px-3 py-3 text-center">No</th><th class="px-3 py-3 sticky left-0 bg-slate-50">Nama Siswa</th>${headCols}</tr>
+          </thead>
+          <tbody>${rows}</tbody>
+        </table>
+      </div>
+    </div>`;
+}
+
+async function saveAllPD() {
+  const grouped = {};
+  document.querySelectorAll('.pd-radio:checked').forEach(rad => {
+    const nis = rad.dataset.nis;
+    if (!grouped[nis]) {
+      grouped[nis] = {
+        key: makeKey(filters.pdTahun, filters.pdSem, filters.pdKelas, nis),
+        tahunAjaran: filters.pdTahun, semester: filters.pdSem, kelas: filters.pdKelas, nis
+      };
+    }
+    grouped[nis][rad.dataset.aspek] = rad.value;
+  });
+  const records = Object.values(grouped);
+  if (!records.length) return;
+  showLoader("Menyimpan Personal Development...");
+  try { await runGAS('batchUpsertByKey', 'PERSON_DEV', records); await loadAllData(true); }
+  catch (e) { Swal.fire('Error', e.message, 'error'); hideLoader(); }
+}
+
+// ==================== 10. CETAK MID SEMESTER RAPORT ====================
+function renderCetakMid() {
+  const siswaList = DB.siswa.filter(s => s.kelas === filters.cetakMidKelas && s.status !== 'Nonaktif');
+  const wali = getWaliKelas(filters.cetakMidTahun, filters.cetakMidSem, filters.cetakMidKelas);
+
+  const rows = siswaList.length ? siswaList.map((s, i) => `
+    <tr class="border-b border-slate-100 hover:bg-slate-50">
+      <td class="px-4 py-2.5 text-center">${i+1}</td>
+      <td class="px-4 py-2.5 font-semibold text-slate-800">${s.namaLengkap}</td>
+      <td class="px-4 py-2.5 text-center font-bold text-blue-700">${s.kelas}</td>
+      <td class="px-4 py-2.5 text-center whitespace-nowrap space-x-1">
+        <button onclick="quickEditNilai('Mid Semester Report','${filters.cetakMidTahun}','${filters.cetakMidSem}','${filters.cetakMidKelas}')" title="Edit Nilai" class="px-2.5 py-1.5 text-xs bg-amber-50 text-amber-700 hover:bg-amber-100 rounded-lg font-medium"><i class="fa-solid fa-pen"></i> Nilai</button>
+        <button onclick="quickEditComment('Mid Semester Report','${filters.cetakMidTahun}','${filters.cetakMidSem}','${filters.cetakMidKelas}')" title="Edit Comment" class="px-2.5 py-1.5 text-xs bg-sky-50 text-sky-700 hover:bg-sky-100 rounded-lg font-medium"><i class="fa-solid fa-comment"></i> Comment</button>
+        <button onclick="previewMidReport('${s.nis}')" title="Preview Rapor" class="px-2.5 py-1.5 text-xs bg-indigo-50 text-indigo-700 hover:bg-indigo-100 rounded-lg font-medium"><i class="fa-solid fa-eye"></i> Preview</button>
+        <button onclick="downloadMidPdf('${s.nis}')" title="Cetak PDF" class="px-2.5 py-1.5 text-xs bg-red-600 text-white hover:bg-red-700 rounded-lg font-medium"><i class="fa-solid fa-file-pdf"></i> PDF</button>
+      </td>
+    </tr>`).join('') : `<tr><td colspan="4" class="text-center py-8 text-slate-400">Tidak ada siswa di kelas ${filters.cetakMidKelas}.</td></tr>`;
+
+  document.getElementById('mainContent').innerHTML = `
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h2 class="text-xl font-bold text-slate-800">Cetak Mid Semester Raport</h2>
+        <p class="text-xs text-slate-500">Class Teacher otomatis: <b class="text-slate-700">${wali}</b> | Font: Comic Sans MS 12pt (1 Lembar A4)</p>
+      </div>
+      <button onclick="downloadMidPdf('ALL')" class="px-4 py-2.5 bg-red-600 hover:bg-red-700 text-white text-xs font-semibold rounded-xl shadow flex items-center gap-2">
+        <i class="fa-solid fa-file-pdf"></i> Cetak Semua Rapor PDF (${filters.cetakMidKelas})
+      </button>
+    </div>
+
+    <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+      <div><label class="text-xs font-semibold text-slate-500">Tahun Ajaran</label><select onchange="filters.cetakMidTahun=this.value; renderCetakMid()" class="w-full mt-1 px-3 py-2 text-sm border rounded-xl">${optHtml(TAHUN_LIST, filters.cetakMidTahun)}</select></div>
+      <div><label class="text-xs font-semibold text-slate-500">Kelas</label><select onchange="filters.cetakMidKelas=this.value; renderCetakMid()" class="w-full mt-1 px-3 py-2 text-sm border rounded-xl">${optHtml(KELAS_LIST, filters.cetakMidKelas)}</select></div>
+      <div><label class="text-xs font-semibold text-slate-500">Semester</label><select onchange="filters.cetakMidSem=this.value; renderCetakMid()" class="w-full mt-1 px-3 py-2 text-sm border rounded-xl">${optHtml(SEMESTER_LIST, filters.cetakMidSem)}</select></div>
+      <div><label class="text-xs font-semibold text-slate-500">Term</label><input type="text" value="${filters.cetakMidTerm}" onchange="filters.cetakMidTerm=this.value" class="w-full mt-1 px-3 py-2 text-sm border rounded-xl"></div>
+      <div><label class="text-xs font-semibold text-slate-500">Tanggal Cetak Rapor</label><input type="date" value="${filters.cetakMidDate}" onchange="filters.cetakMidDate=this.value" class="w-full mt-1 px-3 py-2 text-sm border rounded-xl"></div>
+    </div>
+
+    ${renderWmControlBar('mid')}
+
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm text-left">
+          <thead class="bg-slate-50 text-slate-600 text-xs uppercase border-b border-slate-200">
+            <tr><th class="px-4 py-3 text-center">No</th><th class="px-4 py-3">Nama Siswa</th><th class="px-4 py-3 text-center">Kelas</th><th class="px-4 py-3 text-center">Aksi</th></tr>
+          </thead>
+          <tbody>${rows}</tbody>
+        </table>
+      </div>
+    </div>`;
+}
+
+function buildMidReportPageHtml(siswa) {
+  const key = makeKey(filters.cetakMidTahun, filters.cetakMidSem, filters.cetakMidKelas, siswa.nis);
+  const nilai = DB.nilaiMid.find(x => x.key === key) || {};
+  const comm = DB.commentMid.find(x => x.key === key) || {};
+  const wali = getWaliKelas(filters.cetakMidTahun, filters.cetakMidSem, filters.cetakMidKelas);
+  const semNum = filters.cetakMidSem === 'Ganjil' ? '1' : '2';
+  const gradeNum = getGradeNumberFromKelas(siswa.kelas);
+  const wm = filters.wmMid;
+
+  const tableRows = MAPEL_MID.map((m, idx) => {
+    const val = nilai[m] !== undefined ? nilai[m] : '';
+    const gr = getGrade(val);
+    const subjLabel = m === 'Music' ? `Music (${siswa.music || 'Guitar'})` : m;
+    const redStyle = gr.isRed ? 'color:#dc2626; font-weight:bold;' : '';
+    return `
+      <tr>
+        <td style="border:1px solid #000; text-align:center; padding:2.5px 6px; background:transparent;">${idx + 1}.</td>
+        <td style="border:1px solid #000; padding:2.5px 8px; background:transparent;">${subjLabel}</td>
+        <td style="border:1px solid #000; text-align:center; padding:2.5px 6px; background:transparent; ${redStyle}">${val}</td>
+        <td style="border:1px solid #000; text-align:center; padding:2.5px 6px; background:transparent; ${redStyle}">${gr.grade}</td>
+      </tr>`;
+  }).join('');
+
+  return `
+    <div class="mid-page" style="position:relative; width:210mm; height:296mm; margin:0 auto; font-family:'Comic Sans MS','Comic Sans',cursive; font-size:12pt; color:#000; page-break-after:always; padding:8mm 14mm; box-sizing:border-box; background:#ffffff; overflow:hidden;">
+      <!-- WATERMARK MID SEMESTER (Tanpa remove background / tanpa opacity / tanpa filter) -->
+      <div class="wm-mid-box" style="position:absolute; top:${wm.top}mm; right:${wm.right}mm; bottom:${wm.bottom}mm; left:${wm.left}mm; z-index:1; pointer-events:none;">
+        <img src="${WATERMARK_MID_URL}" alt="Watermark Mid" style="width:100%; height:100%; object-fit:${wm.fit}; display:block;">
+      </div>
+
+      <!-- KONTEN UTAMA -->
+      <div style="position:relative; z-index:2;">
+        <!-- JUDUL TENGAH PALING ATAS: LOGO JAC TRANSPARAN -->
+        <div style="text-align:center; margin-bottom:8px;">
+          <img src="${LOGO_JAC_MID_HEADER}" alt="JAC School" style="height:52px; object-fit:contain; display:inline-block; mix-blend-mode:multiply; background:transparent; margin-bottom:2px;">
+          <div style="font-size:14pt; font-weight:bold; letter-spacing:0.5px;">MID SEMESTER ${semNum} REPORT</div>
+        </div>
+
+        <table style="width:100%; border-collapse:collapse; margin-bottom:8px; font-size:11.5pt;">
+          <tr><td style="width:90px; padding:1.5px 0;">Student</td><td style="font-weight:bold;">: ${siswa.namaLengkap.toUpperCase()}</td></tr>
+          <tr><td style="padding:1.5px 0;">Year</td><td>: ${gradeNum}/${filters.cetakMidTahun}</td></tr>
+          <tr><td style="padding:1.5px 0;">Term</td><td>: ${filters.cetakMidTerm}</td></tr>
+        </table>
+
+        <table style="width:100%; border-collapse:collapse; font-size:11pt; margin-bottom:8px; background:transparent;">
+          <thead>
+            <tr style="background:rgba(241,245,249,0.75);">
+              <th style="border:1px solid #000; padding:4px; width:45px;">No.</th>
+              <th style="border:1px solid #000; padding:4px; text-align:left;">Subject</th>
+              <th style="border:1px solid #000; padding:4px; width:90px;">Number</th>
+              <th style="border:1px solid #000; padding:4px; width:90px;">Grading</th>
+            </tr>
+          </thead>
+          <tbody>${tableRows}</tbody>
+        </table>
+
+        <div style="font-size:9.5pt; text-align:center; margin-bottom:8px; font-weight:bold;">
+          Grading Key: A(100-95) &nbsp;&nbsp; B(94-85) &nbsp;&nbsp; C(84-75) &nbsp;&nbsp; D(74-65) &nbsp;&nbsp; E(64-55) &nbsp;&nbsp; F(54-0)
+        </div>
+
+        <div style="border:1px solid #000; padding:7px 10px; min-height:56px; margin-bottom:16px; font-size:11pt; background:transparent;">
+          <div style="font-weight:bold; margin-bottom:3px;">Teacher's Comment:</div>
+          <div>${comm.teacherComment || '-'}</div>
+        </div>
+
+        <!-- POSISI PARENT & DATE SUDAH DITUKAR SESUAI LAMPIRAN -->
+        <table style="width:100%; border-collapse:collapse; font-size:11pt; margin-top:8px;">
+          <tr>
+            <td style="width:55%; vertical-align:top; padding-bottom:46px;">Class Teachers : <b>${wali}</b></td>
+            <td style="width:45%; vertical-align:top; padding-bottom:46px;">Date : ${formatDateEn(filters.cetakMidDate)}</td>
+          </tr>
+          <tr>
+            <td style="vertical-align:top;">Parent : ___________________</td>
+            <td style="vertical-align:top;">Date : _____________________</td>
+          </tr>
+        </table>
+      </div>
+    </div>`;
+}
+
+function previewMidReport(nis) {
+  const s = DB.siswa.find(x => x.nis === nis);
+  if (!s) return;
+  const html = buildMidReportPageHtml(s);
+  openModal(
+    `Preview Mid Semester Raport - ${s.namaLengkap}`,
+    `${renderWmControlBar('mid', true)}<div class="border rounded-xl overflow-auto bg-slate-200 p-3">${html}</div>`,
+    `<button onclick="downloadMidPdf('${s.nis}')" class="px-4 py-2 bg-red-600 text-white rounded-xl text-sm font-semibold"><i class="fa-solid fa-file-pdf mr-1"></i>Download PDF</button><button onclick="closeModal()" class="px-4 py-2 border rounded-xl text-sm">Tutup</button>`,
+    'max-w-5xl'
+  );
+  setTimeout(() => checkPreviewWatermarkImg('mid'), 100);
+}
+
+function downloadMidPdf(target) {
+  const list = target === 'ALL'
+    ? DB.siswa.filter(s => s.kelas === filters.cetakMidKelas && s.status !== 'Nonaktif')
+    : DB.siswa.filter(s => s.nis === target);
+  if (!list.length) return Swal.fire('Info', 'Tidak ada siswa untuk dicetak.', 'info');
+  const pages = list.map(s => buildMidReportPageHtml(s)).join('');
+  const fullHtml = `<!DOCTYPE html><html><head><meta charset="UTF-8"><style>@page{size:A4 portrait;margin:0;} body{margin:0; padding:0;} .mid-page:last-child{page-break-after:auto !important;}</style></head><body>${pages}</body></html>`;
+  const fname = target === 'ALL'
+    ? `Mid_Semester_Raport_${filters.cetakMidKelas}_${filters.cetakMidTahun}`
+    : `Mid_Semester_Raport_${list[0].namaLengkap.replace(/\s+/g,'_')}_${filters.cetakMidKelas}_${filters.cetakMidTahun}`;
+  downloadPdfFromHtml(encodeURIComponent(fullHtml), fname);
+}
+
+// ==================== 11. CETAK RAPOR JAC ====================
+function renderCetakJac() {
+  const siswaList = DB.siswa.filter(s => s.kelas === filters.cetakJacKelas && s.status !== 'Nonaktif');
+  const wali = getWaliKelas(filters.cetakJacTahun, filters.cetakJacSem, filters.cetakJacKelas);
+
+  const rows = siswaList.length ? siswaList.map((s, i) => `
+    <tr class="border-b border-slate-100 hover:bg-slate-50">
+      <td class="px-4 py-2.5 text-center">${i+1}</td>
+      <td class="px-4 py-2.5 font-semibold text-slate-800">${s.namaLengkap}</td>
+      <td class="px-4 py-2.5 text-center font-bold text-blue-700">${s.kelas}</td>
+      <td class="px-4 py-2.5 text-center whitespace-nowrap space-x-1">
+        <button onclick="quickEditNilai('Rapor JAC','${filters.cetakJacTahun}','${filters.cetakJacSem}','${filters.cetakJacKelas}')" class="px-2.5 py-1.5 text-xs bg-amber-50 text-amber-700 hover:bg-amber-100 rounded-lg font-medium"><i class="fa-solid fa-pen"></i> Nilai</button>
+        <button onclick="quickEditComment('Rapor JAC','${filters.cetakJacTahun}','${filters.cetakJacSem}','${filters.cetakJacKelas}')" class="px-2.5 py-1.5 text-xs bg-sky-50 text-sky-700 hover:bg-sky-100 rounded-lg font-medium"><i class="fa-solid fa-comment"></i> Comment</button>
+        <button onclick="previewJacReport('${s.nis}')" class="px-2.5 py-1.5 text-xs bg-indigo-50 text-indigo-700 hover:bg-indigo-100 rounded-lg font-medium"><i class="fa-solid fa-eye"></i> Preview</button>
+        <button onclick="downloadJacPdf('${s.nis}')" class="px-2.5 py-1.5 text-xs bg-red-600 text-white hover:bg-red-700 rounded-lg font-medium"><i class="fa-solid fa-file-pdf"></i> PDF</button>
+      </td>
+    </tr>`).join('') : `<tr><td colspan="4" class="text-center py-8 text-slate-400">Tidak ada siswa di kelas ${filters.cetakJacKelas}.</td></tr>`;
+
+  document.getElementById('mainContent').innerHTML = `
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h2 class="text-xl font-bold text-slate-800">Cetak Rapor JAC</h2>
+        <p class="text-xs text-slate-500">Homeroom Teacher otomatis: <b class="text-slate-700">${wali}</b> | Font: Calibri 12pt (2 Lembar A4: Rapor JAC & Personal Development)</p>
+      </div>
+      <button onclick="downloadJacPdf('ALL')" class="px-4 py-2.5 bg-red-600 hover:bg-red-700 text-white text-xs font-semibold rounded-xl shadow flex items-center gap-2">
+        <i class="fa-solid fa-file-pdf"></i> Cetak Semua Rapor JAC PDF (${filters.cetakJacKelas})
+      </button>
+    </div>
+
+    <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+      <div><label class="text-xs font-semibold text-slate-500">Tahun Ajaran</label><select onchange="filters.cetakJacTahun=this.value; renderCetakJac()" class="w-full mt-1 px-3 py-2 text-sm border rounded-xl">${optHtml(TAHUN_LIST, filters.cetakJacTahun)}</select></div>
+      <div><label class="text-xs font-semibold text-slate-500">Kelas</label><select onchange="filters.cetakJacKelas=this.value; renderCetakJac()" class="w-full mt-1 px-3 py-2 text-sm border rounded-xl">${optHtml(KELAS_LIST, filters.cetakJacKelas)}</select></div>
+      <div><label class="text-xs font-semibold text-slate-500">Semester</label><select onchange="filters.cetakJacSem=this.value; renderCetakJac()" class="w-full mt-1 px-3 py-2 text-sm border rounded-xl">${optHtml(SEMESTER_LIST, filters.cetakJacSem)}</select></div>
+      <div><label class="text-xs font-semibold text-slate-500">Tanggal Cetak Rapor</label><input type="date" value="${filters.cetakJacDate}" onchange="filters.cetakJacDate=this.value" class="w-full mt-1 px-3 py-2 text-sm border rounded-xl"></div>
+    </div>
+
+    ${renderWmControlBar('jac')}
+
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm text-left">
+          <thead class="bg-slate-50 text-slate-600 text-xs uppercase border-b border-slate-200">
+            <tr><th class="px-4 py-3 text-center">No</th><th class="px-4 py-3">Nama Siswa</th><th class="px-4 py-3 text-center">Kelas</th><th class="px-4 py-3 text-center">Aksi</th></tr>
+          </thead>
+          <tbody>${rows}</tbody>
+        </table>
+      </div>
+    </div>`;
+}
+
+function buildJacReportPagesHtml(siswa) {
+  const key = makeKey(filters.cetakJacTahun, filters.cetakJacSem, filters.cetakJacKelas, siswa.nis);
+  const nilai = DB.nilaiJac.find(x => x.key === key) || {};
+  const comm = DB.commentJac.find(x => x.key === key) || {};
+  const pd = DB.personDev.find(x => x.key === key) || {};
+  const wali = getWaliKelas(filters.cetakJacTahun, filters.cetakJacSem, filters.cetakJacKelas);
+  const semNum = filters.cetakJacSem === 'Ganjil' ? '1' : '2';
+  const gradeLabel = 'G-' + getGradeNumberFromKelas(siswa.kelas);
+  const wm = filters.wmJac;
+
+  // Header Rapor JAC menggunakan Logo JAC Transparan (menggantikan teks JAC SCHOOL)
+  const headerBlock = `
+    <div style="text-align:center; margin-bottom:10px;">
+      <img src="${LOGO_JAC_RAPOR_HEADER}" alt="JAC School" style="height:56px; object-fit:contain; display:inline-block; mix-blend-mode:multiply; background:transparent;">
+    </div>
+    <table style="width:100%; border-collapse:collapse; margin-bottom:12px; font-size:12pt;">
+      <tr>
+        <td style="width:75px;">Student</td><td style="font-weight:bold;">: ${siswa.namaLengkap.toUpperCase()}</td>
+        <td style="text-align:right;">Semester: <b>${semNum}/${filters.cetakJacTahun}</b></td>
+      </tr>
+      <tr>
+        <td>Grade</td><td>: ${gradeLabel}</td><td></td>
+      </tr>
+    </table>`;
+
+  // Watermark Rapor JAC (Tanpa remove background / tanpa opacity / tanpa filter)
+  const watermarkJacHtml = `
+    <div class="wm-jac-box" style="position:absolute; top:${wm.top}mm; right:${wm.right}mm; bottom:${wm.bottom}mm; left:${wm.left}mm; z-index:1; pointer-events:none;">
+      <img src="${WATERMARK_JAC_URL}" alt="Watermark JAC" style="width:100%; height:100%; object-fit:${wm.fit}; display:block;">
+    </div>`;
+
+  const mapelRows = MAPEL_JAC.map(m => {
+    const val = nilai[m] !== undefined ? nilai[m] : '';
+    const gr = getGrade(val);
+    const teacher = getMapelTeacher(m, siswa.kelas, siswa.music);
+    const subjLabel = m === 'Music' ? `Music (${siswa.music || 'Guitar'})` : m;
+    const redStyle = gr.isRed ? 'color:#dc2626; font-weight:bold;' : '';
+    return `
+      <tr>
+        <td style="border:1px solid #000; padding:6px 8px; width:165px; vertical-align:middle; background:transparent;">
+          <b>${subjLabel}</b><br><span style="font-size:10.5pt;">(${teacher})</span>
+        </td>
+        <td style="border:1px solid #000; text-align:center; width:45px; vertical-align:middle; background:transparent; ${redStyle}">${val}</td>
+        <td style="border:1px solid #000; text-align:center; width:38px; vertical-align:middle; background:transparent; ${redStyle}">${gr.grade}</td>
+        <td style="border:1px solid #000; padding:6px 8px; font-size:10.5pt; vertical-align:middle; line-height:1.3; background:transparent;">${comm[m] || ''}</td>
+      </tr>`;
+  }).join('');
+
+  const pdRows = PERSON_ASPEK.map(a => {
+    const v = pd[a.key] || '';
+    return `
+      <tr>
+        <td style="border:1px solid #000; padding:10px 10px; background:transparent;">${a.label}</td>
+        <td style="border:1px solid #000; text-align:center; font-weight:bold; width:55px; background:transparent;">${v==='NI'?'V':''}</td>
+        <td style="border:1px solid #000; text-align:center; font-weight:bold; width:55px; background:transparent;">${v==='S'?'V':''}</td>
+        <td style="border:1px solid #000; text-align:center; font-weight:bold; width:55px; background:transparent;">${v==='G'?'V':''}</td>
+        <td style="border:1px solid #000; text-align:center; font-weight:bold; width:55px; background:transparent;">${v==='E'?'V':''}</td>
+      </tr>`;
+  }).join('');
+
+  const page1 = `
+    <div class="jac-page" style="position:relative; width:210mm; height:296mm; margin:0 auto; font-family:Calibri,Arial,sans-serif; font-size:12pt; color:#000; page-break-after:always; padding:10mm 14mm; box-sizing:border-box; background:#ffffff; overflow:hidden;">
+      ${watermarkJacHtml}
+      <div style="position:relative; z-index:2;">
+        ${headerBlock}
+        <table style="width:100%; border-collapse:collapse; font-size:11.5pt; margin-bottom:10px; background:transparent;">
+          <thead>
+            <tr style="background:rgba(241,245,249,0.75);">
+              <th style="border:1px solid #000; padding:6px;">Subject (Teacher)</th>
+              <th colspan="2" style="border:1px solid #000; padding:6px;">Assessment</th>
+              <th style="border:1px solid #000; padding:6px;">Comment</th>
+            </tr>
+          </thead>
+          <tbody>${mapelRows}</tbody>
+        </table>
+        <div style="font-size:10.5pt; text-align:center; font-weight:bold; margin-top:8px;">
+          Grading Key: A (100-95) &nbsp;&nbsp; B (94-85) &nbsp;&nbsp; C (84-75) &nbsp;&nbsp; D (74-65) &nbsp;&nbsp; E (64-55) &nbsp;&nbsp; F (54-0)
+        </div>
+      </div>
+    </div>`;
+
+  const page2 = `
+    <div class="jac-page" style="position:relative; width:210mm; height:296mm; margin:0 auto; font-family:Calibri,Arial,sans-serif; font-size:12pt; color:#000; page-break-after:always; padding:10mm 14mm; box-sizing:border-box; background:#ffffff; overflow:hidden;">
+      ${watermarkJacHtml}
+      <div style="position:relative; z-index:2;">
+        ${headerBlock}
+        <div style="font-size:13pt; font-weight:bold; margin:16px 0 10px;">Personal Development</div>
+        <table style="width:100%; border-collapse:collapse; font-size:12pt; margin-bottom:14px; background:transparent;">
+          <thead>
+            <tr style="background:rgba(241,245,249,0.75);">
+              <th style="border:1px solid #000; padding:8px; text-align:left;">Aspect</th>
+              <th style="border:1px solid #000; padding:8px;">NI</th>
+              <th style="border:1px solid #000; padding:8px;">S</th>
+              <th style="border:1px solid #000; padding:8px;">G</th>
+              <th style="border:1px solid #000; padding:8px;">E</th>
+            </tr>
+          </thead>
+          <tbody>${pdRows}</tbody>
+        </table>
+        <table style="width:100%; border-collapse:collapse; font-size:11pt; margin-bottom:45px;">
+          <tr>
+            <td><b>NI</b>=Needs Improvement</td>
+            <td><b>S</b>=Satisfactory</td>
+            <td><b>G</b>=Good</td>
+            <td><b>E</b>=Excellent</td>
+          </tr>
+        </table>
+
+        <!-- POSISI PARENT & DATE SUDAH DITUKAR SESUAI LAMPIRAN -->
+        <table style="width:100%; border-collapse:collapse; font-size:12pt; margin-top:25px;">
+          <tr>
+            <td style="width:55%; vertical-align:top; padding-bottom:58px;">Homeroom Teacher : <b>${wali}</b></td>
+            <td style="width:45%; vertical-align:top; padding-bottom:58px;">Date : ${formatDateEn(filters.cetakJacDate)}</td>
+          </tr>
+          <tr>
+            <td style="vertical-align:top;">Parent : ___________________</td>
+            <td style="vertical-align:top;">Date : _____________________</td>
+          </tr>
+        </table>
+      </div>
+    </div>`;
+
+  return page1 + page2;
+}
+
+function previewJacReport(nis) {
+  const s = DB.siswa.find(x => x.nis === nis);
+  if (!s) return;
+  const html = buildJacReportPagesHtml(s);
+  openModal(
+    `Preview Rapor JAC (2 Lembar) - ${s.namaLengkap}`,
+    `${renderWmControlBar('jac', true)}<div class="border rounded-xl overflow-auto bg-slate-200 p-3 space-y-4">${html}</div>`,
+    `<button onclick="downloadJacPdf('${s.nis}')" class="px-4 py-2 bg-red-600 text-white rounded-xl text-sm font-semibold"><i class="fa-solid fa-file-pdf mr-1"></i>Download PDF (2 Lembar)</button><button onclick="closeModal()" class="px-4 py-2 border rounded-xl text-sm">Tutup</button>`,
+    'max-w-5xl'
+  );
+  setTimeout(() => checkPreviewWatermarkImg('jac'), 100);
+}
+
+function downloadJacPdf(target) {
+  const list = target === 'ALL'
+    ? DB.siswa.filter(s => s.kelas === filters.cetakJacKelas && s.status !== 'Nonaktif')
+    : DB.siswa.filter(s => s.nis === target);
+  if (!list.length) return Swal.fire('Info', 'Tidak ada siswa untuk dicetak.', 'info');
+  const pages = list.map(s => buildJacReportPagesHtml(s)).join('');
+  const fullHtml = `<!DOCTYPE html><html><head><meta charset="UTF-8"><style>@page{size:A4 portrait;margin:0;} body{margin:0; padding:0;} .jac-page:last-child{page-break-after:auto !important;}</style></head><body>${pages}</body></html>`;
+  const fname = target === 'ALL'
+    ? `Rapor_JAC_${filters.cetakJacKelas}_${filters.cetakJacTahun}`
+    : `Rapor_JAC_${list[0].namaLengkap.replace(/\s+/g,'_')}_${filters.cetakJacKelas}_${filters.cetakJacTahun}`;
+  downloadPdfFromHtml(encodeURIComponent(fullHtml), fname);
+}
+
+// ==================== PDF, DELETE, QUICK EDIT ====================
+async function downloadPdfFromHtml(encodedHtml, fileName) {
+  showLoader("Membuat file PDF...");
+  try {
+    const res = await runGAS('generatePdfBase64', decodeURIComponent(encodedHtml), fileName);
+    const link = document.createElement('a');
+    link.href = 'data:application/pdf;base64,' + res.base64;
+    link.download = res.fileName;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+  } catch (e) {
+    Swal.fire('Error PDF', e.message, 'error');
+  } finally { hideLoader(); }
+}
+
+function quickEditNilai(jenis, tahun, sem, kelas) {
+  filters.nilaiJenis = jenis; filters.nilaiTahun = tahun; filters.nilaiSem = sem; filters.nilaiKelas = kelas;
+  navigate('nilai');
+}
+function quickEditComment(jenis, tahun, sem, kelas) {
+  filters.commentJenis = jenis; filters.commentTahun = tahun; filters.commentSem = sem; filters.commentKelas = kelas;
+  navigate('comment');
+}
+
+async function hapusData(sheetKey, id, label) {
+  const ask = await Swal.fire({ title: `Hapus ${label}?`, text: 'Data yang dihapus tidak dapat dikembalikan.', icon: 'warning', showCancelButton: true, confirmButtonColor: '#dc2626', confirmButtonText: 'Ya, Hapus' });
+  if (!ask.isConfirmed) return;
+  showLoader("Menghapus data...");
+  try { await runGAS('deleteRecord', sheetKey, id); await loadAllData(true); }
+  catch (e) { Swal.fire('Error', e.message, 'error'); hideLoader(); }
+}
+
+// ==================== EXCEL TEMPLATE, IMPORT & EXPORT ====================
+function exportXlsx(rows, fileName) {
+  const ws = XLSX.utils.json_to_sheet(rows);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, "Data");
+  XLSX.writeFile(wb, fileName + ".xlsx");
+}
+
+function downloadTemplateSiswa() {
+  exportXlsx([{ nis: "2026001", nisn: "0012345678", namaLengkap: "ALVIN MARCHELLINO HERMAWAN", namaPanggilan: "Alvin", jenisKelamin: "L", kelas: "G7A", rombel: "G7A", music: "Guitar", status: "Aktif" }], "Template_Siswa_JAC");
+}
+function downloadTemplateGuru() {
+  exportXlsx([{ namaLengkap: "Mr Handa", nip: "198501012010011001", mapel: "Mathematics", waliKelas: "G7A", status: "Aktif" }], "Template_Guru_JAC");
+}
+function downloadTemplateNilai() {
+  const isJac = filters.nilaiJenis === 'Rapor JAC';
+  const mapels = isJac ? MAPEL_JAC : MAPEL_MID;
+  const siswa = DB.siswa.filter(s => s.kelas === filters.nilaiKelas && s.status !== 'Nonaktif');
+  const rows = (siswa.length ? siswa : [{ nis: "2026001", namaLengkap: "Contoh Siswa" }]).map(s => {
+    const o = { nis: s.nis, namaLengkap: s.namaLengkap };
+    mapels.forEach(m => o[m] = "");
+    return o;
+  });
+  exportXlsx(rows, `Template_Nilai_${isJac ? 'JAC' : 'Mid'}_${filters.nilaiKelas}`);
+}
+function eksporNilaiExcel() {
+  const isJac = filters.nilaiJenis === 'Rapor JAC';
+  const mapels = isJac ? MAPEL_JAC : MAPEL_MID;
+  const src = isJac ? DB.nilaiJac : DB.nilaiMid;
+  const siswa = DB.siswa.filter(s => s.kelas === filters.nilaiKelas && s.status !== 'Nonaktif');
+  const rows = siswa.map(s => {
+    const ex = src.find(x => x.key === makeKey(filters.nilaiTahun, filters.nilaiSem, filters.nilaiKelas, s.nis)) || {};
+    const o = { NIS: s.nis, Nama_Siswa: s.namaLengkap };
+    mapels.forEach(m => o[m] = ex[m] || '');
+    return o;
+  });
+  exportXlsx(rows, `Nilai_${isJac ? 'JAC' : 'Mid'}_${filters.nilaiKelas}_${filters.nilaiTahun}`);
+}
+function downloadTemplateComment() {
+  const isJac = filters.commentJenis === 'Rapor JAC';
+  const siswa = DB.siswa.filter(s => s.kelas === filters.commentKelas && s.status !== 'Nonaktif');
+  const rows = (siswa.length ? siswa : [{ nis: "2026001", namaLengkap: "Contoh Siswa" }]).map(s => {
+    const o = { nis: s.nis, namaLengkap: s.namaLengkap };
+    if (isJac) MAPEL_JAC.forEach(m => o[m] = ""); else o.teacherComment = "";
+    return o;
+  });
+  exportXlsx(rows, `Template_Comment_${isJac ? 'JAC' : 'Mid'}_${filters.commentKelas}`);
+}
+function eksporCommentExcel() {
+  const isJac = filters.commentJenis === 'Rapor JAC';
+  const src = isJac ? DB.commentJac : DB.commentMid;
+  const siswa = DB.siswa.filter(s => s.kelas === filters.commentKelas && s.status !== 'Nonaktif');
+  const rows = siswa.map(s => {
+    const ex = src.find(x => x.key === makeKey(filters.commentTahun, filters.commentSem, filters.commentKelas, s.nis)) || {};
+    const o = { nis: s.nis, namaLengkap: s.namaLengkap };
+    if (isJac) MAPEL_JAC.forEach(m => o[m] = ex[m] || ''); else o.teacherComment = ex.teacherComment || '';
+    return o;
+  });
+  exportXlsx(rows, `Comment_${isJac ? 'JAC' : 'Mid'}_${filters.commentKelas}_${filters.commentTahun}`);
+}
+function downloadTemplatePD() {
+  const siswa = DB.siswa.filter(s => s.kelas === filters.pdKelas && s.status !== 'Nonaktif');
+  const rows = (siswa.length ? siswa : [{ nis: "2026001", namaLengkap: "Contoh Siswa" }]).map(s => ({
+    nis: s.nis, namaLengkap: s.namaLengkap, aspek1: "G", aspek2: "G", aspek3: "E", aspek4: "G", aspek5: "S", aspek6: "E"
+  }));
+  exportXlsx(rows, `Template_PersonDev_${filters.pdKelas}`);
+}
+function eksporPDExcel() {
+  const siswa = DB.siswa.filter(s => s.kelas === filters.pdKelas && s.status !== 'Nonaktif');
+  const rows = siswa.map(s => {
+    const ex = DB.personDev.find(x => x.key === makeKey(filters.pdTahun, filters.pdSem, filters.pdKelas, s.nis)) || {};
+    return { nis: s.nis, namaLengkap: s.namaLengkap, aspek1: ex.aspek1||'', aspek2: ex.aspek2||'', aspek3: ex.aspek3||'', aspek4: ex.aspek4||'', aspek5: ex.aspek5||'', aspek6: ex.aspek6||'' };
+  });
+  exportXlsx(rows, `PersonDev_${filters.pdKelas}_${filters.pdTahun}`);
+}
+
+let pendingImportType = '';
+function triggerImport(type) {
+  pendingImportType = type;
+  const inp = document.getElementById('excelFileInput');
+  inp.value = '';
+  inp.click();
+}
+
+document.getElementById('excelFileInput').addEventListener('change', function(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = async function(ev) {
+    try {
+      const wb = XLSX.read(new Uint8Array(ev.target.result), { type: 'array' });
+      const json = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: '' });
+      if (!json.length) return Swal.fire('Kosong', 'File Excel tidak berisi data.', 'warning');
+      showLoader("Mengimpor data Excel...");
+
+      if (pendingImportType === 'SISWA' || pendingImportType === 'GURU') {
+        await runGAS('batchImportRecords', pendingImportType, json);
+      } else if (pendingImportType === 'NILAI') {
+        const isJac = filters.nilaiJenis === 'Rapor JAC';
+        const mapped = json.map(r => ({
+          ...r,
+          key: makeKey(filters.nilaiTahun, filters.nilaiSem, filters.nilaiKelas, r.nis || r.NIS),
+          tahunAjaran: filters.nilaiTahun, semester: filters.nilaiSem, kelas: filters.nilaiKelas, nis: String(r.nis || r.NIS)
+        }));
+        await runGAS('batchUpsertByKey', isJac ? 'NILAI_JAC' : 'NILAI_MID', mapped);
+      } else if (pendingImportType === 'COMMENT') {
+        const isJac = filters.commentJenis === 'Rapor JAC';
+        const mapped = json.map(r => ({
+          ...r,
+          key: makeKey(filters.commentTahun, filters.commentSem, filters.commentKelas, r.nis || r.NIS),
+          tahunAjaran: filters.commentTahun, semester: filters.commentSem, kelas: filters.commentKelas, nis: String(r.nis || r.NIS)
+        }));
+        await runGAS('batchUpsertByKey', isJac ? 'COMMENT_JAC' : 'COMMENT_MID', mapped);
+      } else if (pendingImportType === 'PERSON_DEV') {
+        const mapped = json.map(r => ({
+          ...r,
+          key: makeKey(filters.pdTahun, filters.pdSem, filters.pdKelas, r.nis || r.NIS),
+          tahunAjaran: filters.pdTahun, semester: filters.pdSem, kelas: filters.pdKelas, nis: String(r.nis || r.NIS)
+        }));
+        await runGAS('batchUpsertByKey', 'PERSON_DEV', mapped);
+      }
+      await loadAllData(true);
+      Swal.fire('Berhasil', `${json.length} baris data berhasil diimpor.`, 'success');
+    } catch (err) {
+      Swal.fire('Gagal Impor', err.message, 'error');
+      hideLoader();
+    }
+  };
+  reader.readAsArrayBuffer(file);
+});
+
+// INIT APP
+window.addEventListener('DOMContentLoaded', () => loadAllData(false));
+</script>
+</body>
+</html>
